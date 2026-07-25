@@ -1,0 +1,85 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
+
+const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
+
+export function HeroSection() {
+  const [roleIndex, setRoleIndex] = useState(0);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setRoleIndex((current) => (current + 1) % roles.length);
+    }, 2600);
+    return () => window.clearInterval(timer);
+  }, [reducedMotion]);
+
+  return (
+    <section className="hero" id="home">
+      <div className="hero__grid container">
+        <div className="hero__content">
+          <p className="hero__hello">Hello, I&apos;m Nazar.</p>
+          <h1>I turn ideas into <span>interactive digital experiences.</span></h1>
+          <div className="role-line" aria-live="polite">
+            <span className="role-line__label">Currently creating as</span>
+            <span className="role-line__window">
+              <AnimatePresence mode="sync" initial={false}>
+                <motion.strong
+                  key={roles[roleIndex]}
+                  initial={reducedMotion ? false : { opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -18 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  {roles[roleIndex]}
+                </motion.strong>
+              </AnimatePresence>
+            </span>
+          </div>
+          <p className="hero__description">
+            Mahasiswa Informatika yang memadukan game development, UI/UX design,
+            AI-assisted workflows, dan frontend development untuk membangun produk
+            digital yang interaktif dan fungsional.
+          </p>
+          <div className="hero__actions">
+            <a className="button button--primary" href="#projects">
+              Explore My Work <ArrowDownRight size={18} />
+            </a>
+            <a className="button button--secondary" href="/nazar-cv-placeholder.pdf" download>
+              <Download size={18} /> Download CV
+            </a>
+          </div>
+          <div className="hero__socials" aria-label="Social links">
+            <span>Find me on</span>
+            <a href="https://github.com/" aria-label="GitHub"><GitBranch size={19} /></a>
+            <a href="https://linkedin.com/" aria-label="LinkedIn"><BriefcaseBusiness size={19} /></a>
+            <a href="mailto:nmuhammadfikrifadillah@gmail.com" aria-label="Email"><Mail size={19} /></a>
+          </div>
+        </div>
+
+        <div className="hero__portrait" aria-label="Profile placeholder for Nazar">
+          <div className="portrait__offset" />
+          <div className="portrait__frame">
+            <div className="portrait__monogram">N</div>
+            <div className="portrait__caption">
+              <span>Based in Indonesia</span>
+              <strong>Open to build</strong>
+            </div>
+          </div>
+          <span className="tool-chip tool-chip--unity">Unity</span>
+          <span className="tool-chip tool-chip--figma">Figma</span>
+          <span className="tool-chip tool-chip--next">Next.js</span>
+          <span className="tool-chip tool-chip--ai">AI Tools</span>
+        </div>
+      </div>
+      <div className="container hero__index">
+        <span>NMFF / PORTFOLIO 2026</span>
+        <span>SCROLL TO EXPLORE</span>
+      </div>
+    </section>
+  );
+}

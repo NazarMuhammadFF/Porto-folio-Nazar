@@ -1,0 +1,48 @@
+"use client";
+
+import { ArrowUpRight, Bot, Gamepad2, LayoutTemplate, PanelsTopLeft } from "lucide-react";
+import { skills } from "../../data/portfolio";
+import { Reveal } from "../ui/Reveal";
+import { SectionHeading } from "../ui/SectionHeading";
+import { TechnologyBadge } from "../ui/TechnologyBadge";
+
+const icons = [Gamepad2, LayoutTemplate, Bot, PanelsTopLeft];
+
+export function SkillsSection() {
+  return (
+    <section className="section skills" id="skills">
+      <div className="container">
+        <Reveal>
+          <SectionHeading
+            eyebrow="01 / Disciplines"
+            title="Explore My Skills"
+            description="Four disciplines, one approach: turning ideas into meaningful digital products."
+          />
+        </Reveal>
+        <div className="skills__grid">
+          {skills.map((skill, index) => {
+            const Icon = icons[index];
+            return (
+              <Reveal key={skill.title} delay={index * 0.08}>
+                <article className={`skill-card skill-card--${skill.accent}`}>
+                  <div className="skill-card__top">
+                    <span>{skill.number}</span>
+                    <Icon size={25} aria-hidden="true" />
+                  </div>
+                  <h3>{skill.title}</h3>
+                  <p>{skill.description}</p>
+                  <div className="badge-list">
+                    {skill.technologies.map((technology) => (
+                      <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
+                    ))}
+                  </div>
+                  <a href="#tools">Explore <ArrowUpRight size={16} /></a>
+                </article>
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

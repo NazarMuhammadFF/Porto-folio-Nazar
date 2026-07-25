@@ -1,0 +1,95 @@
+import type { Project, Skill } from "../types/portfolio";
+
+export const skills: Skill[] = [
+  {
+    number: "01",
+    title: "Game Development",
+    description: "Designing gameplay mechanics, systems, interfaces, and player-focused experiences.",
+    technologies: ["Unity", "Godot", "C#", "GDScript"],
+    accent: "game",
+  },
+  {
+    number: "02",
+    title: "UI/UX Design",
+    description: "Creating user flows, wireframes, prototypes, and consistent interface systems.",
+    technologies: ["Figma", "Framer", "Canva", "Jira"],
+    accent: "design",
+  },
+  {
+    number: "03",
+    title: "AI Development",
+    description: "Using modern AI tools and integrations to accelerate application development and creative workflows.",
+    technologies: ["ChatGPT", "Claude", "Gemini", "AI API", "Prompt Engineering"],
+    accent: "ai",
+  },
+  {
+    number: "04",
+    title: "Frontend Development",
+    description: "Building responsive and interactive interfaces using modern web technologies.",
+    technologies: ["React", "Next.js", "TypeScript", "Tailwind CSS"],
+    accent: "frontend",
+  },
+];
+
+export const projects: Project[] = [
+  {
+    id: 1,
+    slug: "farm-beware",
+    title: "Farm Beware",
+    category: "Game",
+    description: "A systems-driven farming game prototype where planning and survival share the same field.",
+    year: "2026",
+    technologies: ["Game Design", "JavaScript", "Canvas"],
+    repositoryUrl: "#",
+    liveDemoUrl: "#",
+    featured: true,
+    visual: "terrain",
+  },
+  {
+    id: 2,
+    slug: "ranata-hr-experience",
+    title: "Ranata HR Experience",
+    category: "UI/UX",
+    description: "A clearer operational experience for attendance, employee records, and everyday HR workflows.",
+    year: "2026",
+    technologies: ["Figma", "UX Research", "Design System"],
+    repositoryUrl: "#",
+    liveDemoUrl: "#",
+    featured: false,
+    visual: "wireframe",
+  },
+  {
+    id: 3,
+    slug: "context-workbench",
+    title: "Context Workbench",
+    category: "AI",
+    description: "An AI-assisted application concept for turning scattered context into actionable product work.",
+    year: "2026",
+    technologies: ["AI API", "Prompt Design", "TypeScript"],
+    repositoryUrl: "#",
+    liveDemoUrl: "#",
+    featured: false,
+    visual: "network",
+  },
+  {
+    id: 4,
+    slug: "interactive-portfolio",
+    title: "Interactive Portfolio",
+    category: "Frontend",
+    description: "A responsive personal website built as an editorial record of projects, decisions, and growth.",
+    year: "2026",
+    technologies: ["Next.js", "React", "Motion"],
+    repositoryUrl: "#",
+    liveDemoUrl: "#",
+    featured: false,
+    visual: "interface",
+  },
+];
+
+export const toolGroups = [
+  { label: "Game Development", items: ["Unity", "Godot", "C#", "GDScript"] },
+  { label: "Design", items: ["Figma", "Canva", "Framer", "Stitch"] },
+  { label: "Frontend", items: ["React", "Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui"] },
+  { label: "Platform", items: ["Firebase", "Supabase", "GitHub", "Vercel"] },
+  { label: "AI Tools", items: ["ChatGPT", "Claude", "Gemini", "DeepSeek", "Qwen", "v0", "Lovable"] },
+];
