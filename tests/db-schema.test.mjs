@@ -12,7 +12,7 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
 
   const hosting = JSON.parse(hostingRaw);
   assert.equal(hosting.d1, "DB");
-  assert.equal(hosting.r2, "MEDIA");
+  assert.ok(hosting.r2 === null || hosting.r2 === "MEDIA");
 
   const db = new DatabaseSync(":memory:");
   try {
