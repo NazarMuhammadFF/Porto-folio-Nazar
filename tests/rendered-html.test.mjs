@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
-async function render() {
+// Stub Cloudflare's runtime-only virtual module when importing the built worker bundle in Node.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "cloudflare:workers") {
+      return { url: "data:text/javascript,export const env = {};", shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+async function render(path = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", {
+    new Request(`http://localhost${path}`, {
       headers: { accept: "text/html" },
     }),
     {
@@ -37,6 +48,18 @@ test("server-renders the portfolio home page with expected metadata and content"
   assert.match(html, /Farm Beware/);
   assert.match(html, /Game Development/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
+});
+
+test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
+  const adminResponse = await render("/admin");
+  assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
+  const location = adminResponse.headers.get("location") ?? "";
+  assert.match(location, /\/admin\/login\?next=%2Fadmin/);
+
+  const loginResponse = await render("/admin/login");
+  assert.equal(loginResponse.status, 200);
+  const loginHtml = await loginResponse.text();
+  assert.match(loginHtml, /Masuk ke Dashboard/);
 });
 
 test("home page composes the portfolio layout and sections", async () => {
