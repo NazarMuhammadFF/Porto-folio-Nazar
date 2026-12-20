@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, GitBranch } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
 import { projects as defaultProjects } from "../../data/portfolio";
 import type { Project, ProjectCategory } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
@@ -78,8 +79,19 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                     ))}
                   </div>
                   <div className="project-card__links">
-                    <a href={project.liveDemoUrl}>View Project <ArrowUpRight size={17} /></a>
-                    <a href={project.repositoryUrl} aria-label={`${project.title} repository`}><GitBranch size={18} /></a>
+                    <a
+                      href={project.liveDemoUrl}
+                      onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
+                    >
+                      View Project <ArrowUpRight size={17} />
+                    </a>
+                    <a
+                      href={project.repositoryUrl}
+                      aria-label={`${project.title} repository`}
+                      onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
+                    >
+                      <GitBranch size={18} />
+                    </a>
                   </div>
                 </div>
               </motion.article>

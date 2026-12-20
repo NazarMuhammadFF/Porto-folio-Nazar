@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 
 const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
@@ -62,15 +63,38 @@ export function HeroSection({ profile }: HeroSectionProps) {
             <a className="button button--primary" href="#projects">
               Explore My Work <ArrowDownRight size={18} />
             </a>
-            <a className="button button--secondary" href={cvUrl} download>
+            <a
+              className="button button--secondary"
+              href={cvUrl}
+              download
+              onClick={() => trackEvent({ eventType: "cv_download", target: "hero_cv" })}
+            >
               <Download size={18} /> Download CV
             </a>
           </div>
           <div className="hero__socials" aria-label="Social links">
             <span>Find me on</span>
-            <a href={githubUrl} aria-label="GitHub"><GitBranch size={19} /></a>
-            <a href={linkedinUrl} aria-label="LinkedIn"><BriefcaseBusiness size={19} /></a>
-            <a href={`mailto:${email}`} aria-label="Email"><Mail size={19} /></a>
+            <a
+              href={githubUrl}
+              aria-label="GitHub"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "github" })}
+            >
+              <GitBranch size={19} />
+            </a>
+            <a
+              href={linkedinUrl}
+              aria-label="LinkedIn"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "linkedin" })}
+            >
+              <BriefcaseBusiness size={19} />
+            </a>
+            <a
+              href={`mailto:${email}`}
+              aria-label="Email"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
+            >
+              <Mail size={19} />
+            </a>
           </div>
         </div>
 

@@ -11,6 +11,7 @@ import { AboutSection } from "../components/sections/AboutSection";
 import { ContactSection } from "../components/sections/ContactSection";
 import { getPortfolioData } from "../lib/portfolio-repository";
 import { isDraftPreviewActive } from "../lib/preview";
+import { PageViewTracker } from "../components/analytics/PageViewTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function Home() {
 
   return (
     <>
+      {!includeDrafts && <PageViewTracker path="/" />}
       {includeDrafts && (
         <div className="preview-draft-banner" role="status">
           <span>Mode Preview Draft aktif — hanya admin yang melihat konten draft.</span>

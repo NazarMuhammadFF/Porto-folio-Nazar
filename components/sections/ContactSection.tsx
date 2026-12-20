@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 
@@ -21,10 +22,18 @@ export function ContactSection({ profile }: ContactSectionProps) {
           <h2>Have an idea or opportunity in mind?</h2>
           <p>Let&apos;s discuss games, interfaces, applications, or creative digital projects.</p>
           <div className="contact__actions">
-            <a className="button button--primary" href={`mailto:${email}`}>
+            <a
+              className="button button--primary"
+              href={`mailto:${email}`}
+              onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
+            >
               Contact Me <ArrowUpRight size={18} />
             </a>
-            <a className="button button--secondary" href={`mailto:${email}`}>
+            <a
+              className="button button--secondary"
+              href={`mailto:${email}`}
+              onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
+            >
               <Mail size={18} /> Send an Email
             </a>
             <a
@@ -32,6 +41,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
               href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "whatsapp" })}
             >
               <MessageCircle size={18} /> WhatsApp
             </a>

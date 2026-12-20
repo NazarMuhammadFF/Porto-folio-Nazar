@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  BarChart3,
   Eye,
   FolderKanban,
   LayoutDashboard,
@@ -18,6 +19,7 @@ const navItems = [
   { href: "/admin/profile", label: "Profil & Kontak", icon: UserRound },
   { href: "/admin/skills", label: "Skills & Tools", icon: Wrench },
   { href: "/admin/preview", label: "Live Preview", icon: Eye },
+  { href: "/admin/analytics", label: "Analitik", icon: BarChart3 },
 ];
 
 export function AdminNav() {

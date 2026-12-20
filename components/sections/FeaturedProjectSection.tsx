@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowUpRight, GitBranch, Sparkles } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
 import type { PortfolioProject } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
@@ -73,8 +74,24 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
               ))}
             </div>
             <div className="featured__actions">
-              <a className="button button--primary" href={demoUrl}>View Case Study <ArrowUpRight size={18} /></a>
-              <a className="button button--secondary" href={repoUrl}><GitBranch size={18} /> View Repository</a>
+              <a
+                className="button button--primary"
+                href={demoUrl}
+                onClick={() =>
+                  trackEvent({ eventType: "project_click", target: project?.slug ?? "farm-beware" })
+                }
+              >
+                View Case Study <ArrowUpRight size={18} />
+              </a>
+              <a
+                className="button button--secondary"
+                href={repoUrl}
+                onClick={() =>
+                  trackEvent({ eventType: "project_click", target: `${project?.slug ?? "farm-beware"}:repo` })
+                }
+              >
+                <GitBranch size={18} /> View Repository
+              </a>
             </div>
           </Reveal>
         </div>

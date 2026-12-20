@@ -74,6 +74,13 @@ export default async function AdminDashboardPage() {
             </div>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <Link className="admin-quick-card" href="/admin/analytics">
+            <div>
+              <strong>Analitik Pengunjung</strong>
+              <span>Pantau view halaman, proyek terpopuler, download CV & klik kontak</span>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </section>
       </main>
     </div>
