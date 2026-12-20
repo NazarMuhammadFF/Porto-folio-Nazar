@@ -13,14 +13,14 @@ registerHooks({
   },
 });
 
-async function render(path = "/") {
+async function render(path = "/", extraHeaders = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
     new Request(`http://localhost${path}`, {
-      headers: { accept: "text/html" },
+      headers: { accept: "text/html", ...extraHeaders },
     }),
     {
       ASSETS: {
@@ -51,7 +51,7 @@ test("server-renders the portfolio home page with expected metadata and content"
 });
 
 test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
-  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills"]) {
+  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills", "/admin/preview"]) {
     const adminResponse = await render(route);
     assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
     const location = adminResponse.headers.get("location") ?? "";
@@ -64,6 +64,13 @@ test("redirects unauthenticated /admin requests to /admin/login and renders logi
   assert.match(loginHtml, /Masuk ke Dashboard/);
 });
 
+test("ignores forged preview cookie for anonymous visitors on home page", async () => {
+  const response = await render("/", { cookie: "nazar_preview_draft=1" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.doesNotMatch(html, /Mode Preview Draft aktif/i);
+});
+
 test("home page composes the portfolio layout and sections", async () => {
   const [page, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
@@ -73,7 +80,8 @@ test("home page composes the portfolio layout and sections", async () => {
   assert.match(page, /<HeroSection\b/);
   assert.match(page, /<ProjectsSection\b/);
   assert.match(page, /<ContactSection\b/);
-  assert.match(page, /getPortfolioData\(\{\s*includeDrafts:\s*false\s*\}\)/);
+  assert.match(page, /isDraftPreviewActive\(\)/);
+  assert.match(page, /getPortfolioData\(\{\s*includeDrafts\s*\}\)/);
   assert.match(layout, /generateMetadata/);
   assert.doesNotMatch(layout, /codex-preview|_sites-preview|Starter Project/);
 });

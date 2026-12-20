@@ -67,6 +67,13 @@ export default async function AdminDashboardPage() {
             </div>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <Link className="admin-quick-card" href="/admin/preview">
+            <div>
+              <strong>Live Preview</strong>
+              <span>Lihat tampilan desktop/mobile dan uji konten draft sebelum publish</span>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </section>
       </main>
     </div>

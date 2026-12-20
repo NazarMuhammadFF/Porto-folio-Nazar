@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  Eye,
   FolderKanban,
   LayoutDashboard,
   UserRound,
@@ -16,6 +17,7 @@ const navItems = [
   { href: "/admin/projects", label: "Proyek", icon: FolderKanban },
   { href: "/admin/profile", label: "Profil & Kontak", icon: UserRound },
   { href: "/admin/skills", label: "Skills & Tools", icon: Wrench },
+  { href: "/admin/preview", label: "Live Preview", icon: Eye },
 ];
 
 export function AdminNav() {

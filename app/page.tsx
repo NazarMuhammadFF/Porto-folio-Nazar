@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Navbar } from "../components/layout/Navbar";
 import { Footer } from "../components/layout/Footer";
 import { HeroSection } from "../components/sections/HeroSection";
@@ -9,16 +10,24 @@ import { ToolsSection } from "../components/sections/ToolsSection";
 import { AboutSection } from "../components/sections/AboutSection";
 import { ContactSection } from "../components/sections/ContactSection";
 import { getPortfolioData } from "../lib/portfolio-repository";
+import { isDraftPreviewActive } from "../lib/preview";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const data = await getPortfolioData({ includeDrafts: false });
+  const includeDrafts = await isDraftPreviewActive();
+  const data = await getPortfolioData({ includeDrafts });
   const featuredProject =
     data.projects.find((project) => project.featured) ?? data.projects[0];
 
   return (
     <>
+      {includeDrafts && (
+        <div className="preview-draft-banner" role="status">
+          <span>Mode Preview Draft aktif — hanya admin yang melihat konten draft.</span>
+          <Link href="/admin/preview">Kelola Preview</Link>
+        </div>
+      )}
       <Navbar />
       <main>
         <HeroSection profile={data.profile} />
