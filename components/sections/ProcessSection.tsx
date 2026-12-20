@@ -3,29 +3,25 @@
 import { Blocks, CheckCircle2, Compass, PencilRuler, Search, Wrench } from "lucide-react";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
+import { usePreferences } from "../providers/PreferencesProvider";
 
-const steps = [
-  { title: "Understand", description: "Understanding the problem, users, and project objectives.", icon: Search },
-  { title: "Plan", description: "Defining features, priorities, user flows, and project direction.", icon: Compass },
-  { title: "Design", description: "Creating wireframes, prototypes, and a consistent visual system.", icon: PencilRuler },
-  { title: "Build", description: "Turning the planned experience into a functional product.", icon: Blocks },
-  { title: "Test", description: "Checking functionality, usability, and the overall user experience.", icon: CheckCircle2 },
-  { title: "Improve", description: "Refining the product based on testing and feedback.", icon: Wrench },
-];
+const stepIcons = [Search, Compass, PencilRuler, Blocks, CheckCircle2, Wrench];
 
 export function ProcessSection() {
+  const { t } = usePreferences();
+
   return (
     <section className="section process" id="process">
       <div className="container">
         <Reveal>
-          <SectionHeading eyebrow="04 / Method" title="How I Turn Ideas Into Products" />
+          <SectionHeading eyebrow={t.process.eyebrow} title={t.process.title} />
         </Reveal>
         <div className="process__line" aria-hidden="true" />
         <div className="process__grid">
-          {steps.map((step, index) => {
-            const Icon = step.icon;
+          {t.process.steps.map((step, index) => {
+            const Icon = stepIcons[index % stepIcons.length];
             return (
-              <Reveal key={step.title} delay={index * 0.07}>
+              <Reveal key={`${index}-${step.title}`} delay={index * 0.07}>
                 <article className="process-step">
                   <div className="process-step__index">
                     <span>{String(index + 1).padStart(2, "0")}</span>

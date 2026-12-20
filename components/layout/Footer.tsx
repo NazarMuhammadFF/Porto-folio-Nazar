@@ -1,8 +1,11 @@
 "use client";
 
 import { ArrowUp, BriefcaseBusiness, GitBranch, Mail } from "lucide-react";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 export function Footer() {
+  const { t } = usePreferences();
+
   return (
     <footer className="footer">
       <div className="container footer__top">
@@ -23,7 +26,7 @@ export function Footer() {
       </div>
       <div className="container footer__bottom">
         <p>© 2026 Nazar Muhammad Fikri Fadillah.</p>
-        <a className="back-to-top" href="#home" aria-label="Back to top"><ArrowUp size={17} /></a>
+        <a className="back-to-top" href="#home" aria-label={t.footer.backToTop}><ArrowUp size={17} /></a>
       </div>
     </footer>
   );

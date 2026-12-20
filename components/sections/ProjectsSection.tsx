@@ -10,6 +10,7 @@ import type { Project, ProjectCategory } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 type ProjectItem = Project & { coverImageUrl?: string | null };
 
@@ -20,6 +21,7 @@ type ProjectsSectionProps = {
 };
 
 export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionProps) {
+  const { t } = usePreferences();
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [query, setQuery] = useState("");
   const reducedMotion = useReducedMotion();
@@ -52,9 +54,9 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
         <Reveal>
           <div className="projects__heading">
             <SectionHeading
-              eyebrow="03 / Project Index"
-              title="Selected Projects"
-              description="A working archive of interactive products, interfaces, and experiments."
+              eyebrow={t.projects.eyebrow}
+              title={t.projects.title}
+              description={t.projects.description}
             />
             <div className="project-controls">
               <div className="project-search">
@@ -63,15 +65,15 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Cari proyek atau teknologi..."
-                  aria-label="Cari proyek atau teknologi"
+                  placeholder={t.projects.searchPlaceholder}
+                  aria-label={t.projects.searchPlaceholder}
                 />
                 {query && (
                   <button
                     type="button"
                     className="project-search__clear"
                     onClick={() => setQuery("")}
-                    aria-label="Hapus pencarian"
+                    aria-label={t.projects.clearSearch}
                   >
                     <X size={15} aria-hidden="true" />
                   </button>
@@ -86,7 +88,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                     aria-pressed={filter === item}
                     onClick={() => setFilter(item)}
                   >
-                    {item}
+                    {item === "All" ? t.projects.all : item}
                   </button>
                 ))}
               </div>
@@ -96,17 +98,17 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
         {visibleProjects.length === 0 ? (
           <div className="projects-empty" role="status">
             <p>
-              Tidak ada proyek yang cocok dengan filter{" "}
-              <strong>{filter}</strong>
+              {t.projects.emptyPrefix}{" "}
+              <strong>{filter === "All" ? t.projects.all : filter}</strong>
               {query.trim() ? (
                 <>
-                  {" "}dan kata kunci <strong>&ldquo;{query.trim()}&rdquo;</strong>
+                  {" "}{t.projects.emptyKeyword} <strong>&ldquo;{query.trim()}&rdquo;</strong>
                 </>
               ) : null}
               .
             </p>
             <button type="button" className="button button--secondary" onClick={resetFilters}>
-              Reset Filter
+              {t.projects.resetFilter}
             </button>
           </div>
         ) : (
@@ -152,7 +154,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                       href={`/projects/${project.slug}`}
                       onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
                     >
-                      View Project <ArrowUpRight size={17} />
+                      {t.projects.viewProject} <ArrowUpRight size={17} />
                     </Link>
                     <a
                       href={project.repositoryUrl}

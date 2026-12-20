@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
+import { PreferencesProvider } from "../components/providers/PreferencesProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -17,6 +18,8 @@ const jetBrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
 });
+
+const themeInitScript = `(function(){try{var t=localStorage.getItem("nazar_theme");document.documentElement.dataset.theme=t==="light"?"light":"dark";var l=localStorage.getItem("nazar_locale");if(l==="id"||l==="en"){document.documentElement.lang=l;}}catch(e){document.documentElement.dataset.theme="dark";}})();`;
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
@@ -51,9 +54,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable}`}>
-        {children}
+        <PreferencesProvider>{children}</PreferencesProvider>
       </body>
     </html>
   );

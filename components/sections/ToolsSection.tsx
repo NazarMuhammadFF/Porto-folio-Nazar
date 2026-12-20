@@ -5,6 +5,7 @@ import { toolGroups as defaultToolGroups } from "../../data/portfolio";
 import type { ToolGroup } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 const icons = [Gamepad2, DraftingCompass, Code2, Waypoints, Sparkles];
 
@@ -13,14 +14,16 @@ type ToolsSectionProps = {
 };
 
 export function ToolsSection({ toolGroups = defaultToolGroups }: ToolsSectionProps) {
+  const { t } = usePreferences();
+
   return (
     <section className="section tools" id="tools">
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow="05 / Toolkit"
-            title="Tools I Work With"
-            description="A practical stack chosen around the product, not the trend."
+            eyebrow={t.tools.eyebrow}
+            title={t.tools.title}
+            description={t.tools.description}
           />
         </Reveal>
         <div className="tools__grid">

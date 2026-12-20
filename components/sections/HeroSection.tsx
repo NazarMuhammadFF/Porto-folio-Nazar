@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
 
@@ -13,15 +14,14 @@ type HeroSectionProps = {
 };
 
 export function HeroSection({ profile }: HeroSectionProps) {
+  const { locale, t } = usePreferences();
   const [roleIndex, setRoleIndex] = useState(0);
   const reducedMotion = useReducedMotion();
 
-  const greeting = profile?.heroGreeting ?? "Hello, I'm Nazar.";
-  const headline = profile?.heroHeadline ?? "I turn ideas into";
-  const highlight = profile?.heroHighlight ?? "interactive digital experiences.";
-  const description =
-    profile?.heroDescription ??
-    "Mahasiswa Informatika yang memadukan game development, UI/UX design, AI-assisted workflows, dan frontend development untuk membangun produk digital yang interaktif dan fungsional.";
+  const greeting = locale === "id" ? t.hero.greeting : (profile?.heroGreeting ?? t.hero.greeting);
+  const headline = locale === "id" ? t.hero.headline : (profile?.heroHeadline ?? t.hero.headline);
+  const highlight = locale === "id" ? t.hero.highlight : (profile?.heroHighlight ?? t.hero.highlight);
+  const description = t.hero.description;
   const cvUrl = profile?.cvUrl || "/nazar-cv-placeholder.pdf";
   const githubUrl = profile?.githubUrl || "https://github.com/";
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
@@ -43,7 +43,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
           <p className="hero__hello">{greeting}</p>
           <h1>{headline} <span>{highlight}</span></h1>
           <div className="role-line" aria-live="polite">
-            <span className="role-line__label">Currently creating as</span>
+            <span className="role-line__label">{t.hero.currentlyLabel}</span>
             <span className="role-line__window">
               <AnimatePresence mode="sync" initial={false}>
                 <motion.strong
@@ -61,7 +61,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
           <p className="hero__description">{description}</p>
           <div className="hero__actions">
             <a className="button button--primary" href="#projects">
-              Explore My Work <ArrowDownRight size={18} />
+              {t.hero.exploreWork} <ArrowDownRight size={18} />
             </a>
             <a
               className="button button--secondary"
@@ -69,11 +69,11 @@ export function HeroSection({ profile }: HeroSectionProps) {
               download
               onClick={() => trackEvent({ eventType: "cv_download", target: "hero_cv" })}
             >
-              <Download size={18} /> Download CV
+              <Download size={18} /> {t.hero.downloadCv}
             </a>
           </div>
           <div className="hero__socials" aria-label="Social links">
-            <span>Find me on</span>
+            <span>{t.hero.findMeOn}</span>
             <a
               href={githubUrl}
               aria-label="GitHub"
@@ -103,8 +103,8 @@ export function HeroSection({ profile }: HeroSectionProps) {
           <div className="portrait__frame">
             <div className="portrait__monogram">{monogram}</div>
             <div className="portrait__caption">
-              <span>Based in Indonesia</span>
-              <strong>Open to build</strong>
+              <span>{t.hero.basedIn}</span>
+              <strong>{t.hero.openToBuild}</strong>
             </div>
           </div>
           <span className="tool-chip tool-chip--unity">Unity</span>
@@ -115,7 +115,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
       </div>
       <div className="container hero__index">
         <span>NMFF / PORTFOLIO 2026</span>
-        <span>SCROLL TO EXPLORE</span>
+        <span>{t.hero.scrollToExplore}</span>
       </div>
     </section>
   );
