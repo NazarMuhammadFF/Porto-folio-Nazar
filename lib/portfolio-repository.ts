@@ -253,3 +253,13 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
     };
   }
 }
+
+export async function getProjectBySlug(
+  slug: string,
+  options?: { includeDrafts?: boolean },
+) {
+  const data = await getPortfolioData(options);
+  const project = data.projects.find((item) => item.slug === slug) ?? null;
+  const related = data.projects.filter((item) => item.slug !== slug).slice(0, 3);
+  return { source: data.source, project, related, profile: data.profile };
+}

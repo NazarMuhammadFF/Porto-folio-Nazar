@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUpRight, GitBranch, Sparkles } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import type { PortfolioProject } from "../../lib/portfolio-repository";
@@ -23,7 +24,7 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
       ? project.technologies
       : ["Unity", "Godot", "C#", "GDScript", "Game Design", "UI/UX"];
   const repoUrl = project?.repositoryUrl && project.repositoryUrl !== "#" ? project.repositoryUrl : "https://github.com/";
-  const demoUrl = project?.liveDemoUrl && project.liveDemoUrl !== "#" ? project.liveDemoUrl : "#projects";
+  const caseStudyHref = `/projects/${project?.slug ?? "farm-beware"}`;
   const coverImageUrl = project?.coverImageUrl ?? null;
 
   return (
@@ -74,15 +75,15 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
               ))}
             </div>
             <div className="featured__actions">
-              <a
+              <Link
                 className="button button--primary"
-                href={demoUrl}
+                href={caseStudyHref}
                 onClick={() =>
                   trackEvent({ eventType: "project_click", target: project?.slug ?? "farm-beware" })
                 }
               >
                 View Case Study <ArrowUpRight size={18} />
-              </a>
+              </Link>
               <a
                 className="button button--secondary"
                 href={repoUrl}

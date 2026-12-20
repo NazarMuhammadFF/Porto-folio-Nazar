@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, GitBranch } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
@@ -71,7 +72,14 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                   <div className="project-card__meta">
                     <span>{project.category}</span><span>{project.year}</span>
                   </div>
-                  <h3>{project.title}</h3>
+                  <h3>
+                    <Link
+                      href={`/projects/${project.slug}`}
+                      onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
+                    >
+                      {project.title}
+                    </Link>
+                  </h3>
                   <p>{project.description}</p>
                   <div className="badge-list">
                     {project.technologies.map((technology) => (
@@ -79,12 +87,12 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                     ))}
                   </div>
                   <div className="project-card__links">
-                    <a
-                      href={project.liveDemoUrl}
+                    <Link
+                      href={`/projects/${project.slug}`}
                       onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
                     >
                       View Project <ArrowUpRight size={17} />
-                    </a>
+                    </Link>
                     <a
                       href={project.repositoryUrl}
                       aria-label={`${project.title} repository`}

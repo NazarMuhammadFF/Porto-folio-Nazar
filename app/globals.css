@@ -2204,3 +2204,134 @@ section {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* Project detail case study page */
+.project-detail {
+  padding: 120px 0 96px;
+}
+
+.project-detail__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.project-detail__back:hover {
+  color: var(--text);
+}
+
+.project-detail__header {
+  max-width: 780px;
+  margin-bottom: 40px;
+}
+
+.project-detail__header h1 {
+  margin-bottom: 14px;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  line-height: 1.05;
+}
+
+.project-detail__lead {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.project-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.project-detail__hero {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface);
+  margin-bottom: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.project-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  margin-bottom: 56px;
+}
+
+.project-detail__card {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.project-detail__card h2 {
+  margin-bottom: 10px;
+  font-size: 1.15rem;
+}
+
+.project-detail__card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.project-detail__gallery {
+  margin-bottom: 56px;
+}
+
+.project-detail__gallery h2,
+.project-detail__related h2 {
+  margin-bottom: 20px;
+  font-size: 1.5rem;
+}
+
+.project-detail__gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.project-detail__gallery-item {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.project-detail__gallery-item img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.project-detail__related {
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
+}
+
+.project-detail__related-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.project-detail__related-head h2 {
+  margin: 0;
+}
+
+.project-detail__related-head a {
+  color: var(--primary);
+  font-size: 0.9rem;
+}

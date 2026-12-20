@@ -71,6 +71,17 @@ test("ignores forged preview cookie for anonymous visitors on home page", async 
   assert.doesNotMatch(html, /Mode Preview Draft aktif/i);
 });
 
+test("server-renders project detail page and returns 404 for unknown slug", async () => {
+  const okResponse = await render("/projects/farm-beware");
+  assert.equal(okResponse.status, 200);
+  const html = await okResponse.text();
+  assert.match(html, /<title>Farm Beware \| Nazar Portfolio<\/title>/i);
+  assert.match(html, /Proyek Lainnya/);
+
+  const notFoundResponse = await render("/projects/nonexistent-slug-xyz");
+  assert.equal(notFoundResponse.status, 404);
+});
+
 test("home page composes the portfolio layout and sections", async () => {
   const [page, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),

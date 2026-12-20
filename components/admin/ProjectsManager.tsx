@@ -21,6 +21,10 @@ type FormState = {
   repositoryUrl: string;
   liveDemoUrl: string;
   coverImageUrl: string;
+  caseStudyRole: string;
+  caseStudyChallenge: string;
+  caseStudySolution: string;
+  gallery: string;
   visual: PortfolioProject["visual"];
   featured: boolean;
   status: "draft" | "published";
@@ -38,6 +42,10 @@ const emptyForm: FormState = {
   repositoryUrl: "",
   liveDemoUrl: "",
   coverImageUrl: "",
+  caseStudyRole: "",
+  caseStudyChallenge: "",
+  caseStudySolution: "",
+  gallery: "",
   visual: "interface",
   featured: false,
   status: "draft",
@@ -56,6 +64,10 @@ function toFormState(project: PortfolioProject): FormState {
     repositoryUrl: project.repositoryUrl === "#" ? "" : project.repositoryUrl,
     liveDemoUrl: project.liveDemoUrl === "#" ? "" : project.liveDemoUrl,
     coverImageUrl: project.coverImageUrl ?? "",
+    caseStudyRole: project.caseStudyRole,
+    caseStudyChallenge: project.caseStudyChallenge,
+    caseStudySolution: project.caseStudySolution,
+    gallery: project.gallery.join(", "),
     visual: project.visual,
     featured: project.featured,
     status: project.status,
@@ -108,6 +120,10 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       repositoryUrl: form.repositoryUrl,
       liveDemoUrl: form.liveDemoUrl,
       coverImageUrl: form.coverImageUrl,
+      caseStudyRole: form.caseStudyRole,
+      caseStudyChallenge: form.caseStudyChallenge,
+      caseStudySolution: form.caseStudySolution,
+      gallery: form.gallery,
       visual: form.visual,
       featured: form.featured,
       status: form.status,
@@ -338,6 +354,42 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                   />
                 </label>
               </div>
+            </label>
+            <label className="admin-field">
+              <span>Peran (Studi Kasus)</span>
+              <input
+                className="admin-input"
+                placeholder="Game Developer & Designer"
+                value={form.caseStudyRole}
+                onChange={(e) => setForm({ ...form, caseStudyRole: e.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>URL Galeri (pisahkan koma)</span>
+              <input
+                className="admin-input"
+                placeholder="/api/media/projects/shot1.png, ..."
+                value={form.gallery}
+                onChange={(e) => setForm({ ...form, gallery: e.target.value })}
+              />
+            </label>
+            <label className="admin-field admin-field--full">
+              <span>Tantangan (Studi Kasus)</span>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={form.caseStudyChallenge}
+                onChange={(e) => setForm({ ...form, caseStudyChallenge: e.target.value })}
+              />
+            </label>
+            <label className="admin-field admin-field--full">
+              <span>Solusi (Studi Kasus)</span>
+              <textarea
+                className="admin-input"
+                rows={2}
+                value={form.caseStudySolution}
+                onChange={(e) => setForm({ ...form, caseStudySolution: e.target.value })}
+              />
             </label>
             <label className="admin-checkbox admin-field--full">
               <input
