@@ -1,4 +1,115 @@
-// Intentionally empty by default.
-// Add Drizzle tables here when the site actually needs a database.
-// See examples/d1/db/schema.ts for an opt-in example.
-export {};
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const projects = sqliteTable(
+  "projects",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    category: text("category").notNull(),
+    description: text("description").notNull(),
+    year: text("year").notNull(),
+    technologiesJson: text("technologies_json").notNull().default("[]"),
+    repositoryUrl: text("repository_url").notNull().default(""),
+    liveDemoUrl: text("live_demo_url").notNull().default(""),
+    coverImageUrl: text("cover_image_url"),
+    visual: text("visual").notNull().default("interface"),
+    caseStudyRole: text("case_study_role").notNull().default(""),
+    caseStudyChallenge: text("case_study_challenge").notNull().default(""),
+    caseStudySolution: text("case_study_solution").notNull().default(""),
+    galleryJson: text("gallery_json").notNull().default("[]"),
+    featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+    status: text("status").notNull().default("published"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_projects_status_sort").on(table.status, table.sortOrder),
+  ],
+);
+
+export const siteProfile = sqliteTable("site_profile", {
+  id: integer("id").primaryKey(),
+  displayName: text("display_name").notNull(),
+  fullName: text("full_name").notNull(),
+  heroGreeting: text("hero_greeting").notNull(),
+  heroHeadline: text("hero_headline").notNull(),
+  heroHighlight: text("hero_highlight").notNull(),
+  heroDescription: text("hero_description").notNull(),
+  aboutText: text("about_text").notNull(),
+  locationLabel: text("location_label").notNull(),
+  statusesJson: text("statuses_json").notNull().default("[]"),
+  email: text("email").notNull(),
+  phone: text("phone").notNull(),
+  whatsappUrl: text("whatsapp_url").notNull(),
+  githubUrl: text("github_url").notNull(),
+  linkedinUrl: text("linkedin_url").notNull(),
+  cvUrl: text("cv_url").notNull(),
+  avatarUrl: text("avatar_url"),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+export const skills = sqliteTable("skills", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  number: text("number").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  technologiesJson: text("technologies_json").notNull().default("[]"),
+  accent: text("accent").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const tools = sqliteTable("tools", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  groupLabel: text("group_label").notNull(),
+  itemsJson: text("items_json").notNull().default("[]"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    body: text("body").notNull(),
+    isRead: integer("is_read", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [index("idx_messages_read_created").on(table.isRead, table.createdAt)],
+);
+
+export const analyticsEvents = sqliteTable(
+  "analytics_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    eventType: text("event_type").notNull(),
+    path: text("path").notNull().default("/"),
+    target: text("target").notNull().default(""),
+    referrer: text("referrer").notNull().default(""),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_analytics_type_created").on(table.eventType, table.createdAt),
+    index("idx_analytics_target").on(table.target),
+  ],
+);
+
+export type ProjectRow = typeof projects.$inferSelect;
+export type SiteProfileRow = typeof siteProfile.$inferSelect;
+export type SkillRow = typeof skills.$inferSelect;
+export type ToolRow = typeof tools.$inferSelect;
+export type MessageRow = typeof messages.$inferSelect;
+export type AnalyticsEventRow = typeof analyticsEvents.$inferSelect;

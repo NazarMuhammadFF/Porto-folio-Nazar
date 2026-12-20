@@ -1,15 +1,26 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 
-async function render() {
+// Stub Cloudflare's runtime-only virtual module when importing the built worker bundle in Node.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "cloudflare:workers") {
+      return { url: "data:text/javascript,export const env = {};", shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+async function render(path = "/", extraHeaders = {}) {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
+    new Request(`http://localhost${path}`, {
+      headers: { accept: "text/html", ...extraHeaders },
     }),
     {
       ASSETS: {
@@ -39,15 +50,49 @@ test("server-renders the portfolio home page with expected metadata and content"
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
 });
 
+test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
+  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills", "/admin/inbox", "/admin/preview", "/admin/analytics"]) {
+    const adminResponse = await render(route);
+    assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
+    const location = adminResponse.headers.get("location") ?? "";
+    assert.match(location, new RegExp(`/admin/login\\?next=${encodeURIComponent(route)}`));
+  }
+
+  const loginResponse = await render("/admin/login");
+  assert.equal(loginResponse.status, 200);
+  const loginHtml = await loginResponse.text();
+  assert.match(loginHtml, /Masuk ke Dashboard/);
+});
+
+test("ignores forged preview cookie for anonymous visitors on home page", async () => {
+  const response = await render("/", { cookie: "nazar_preview_draft=1" });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.doesNotMatch(html, /Mode Preview Draft aktif/i);
+});
+
+test("server-renders project detail page and returns 404 for unknown slug", async () => {
+  const okResponse = await render("/projects/farm-beware");
+  assert.equal(okResponse.status, 200);
+  const html = await okResponse.text();
+  assert.match(html, /<title>Farm Beware \| Nazar Portfolio<\/title>/i);
+  assert.match(html, /Proyek Lainnya/);
+
+  const notFoundResponse = await render("/projects/nonexistent-slug-xyz");
+  assert.equal(notFoundResponse.status, 404);
+});
+
 test("home page composes the portfolio layout and sections", async () => {
   const [page, layout] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
-  assert.match(page, /<HeroSection \/>/);
-  assert.match(page, /<ProjectsSection \/>/);
-  assert.match(page, /<ContactSection \/>/);
+  assert.match(page, /<HeroSection\b/);
+  assert.match(page, /<ProjectsSection\b/);
+  assert.match(page, /<ContactSection\b/);
+  assert.match(page, /isDraftPreviewActive\(\)/);
+  assert.match(page, /getPortfolioData\(\{\s*includeDrafts\s*\}\)/);
   assert.match(layout, /generateMetadata/);
   assert.doesNotMatch(layout, /codex-preview|_sites-preview|Starter Project/);
 });

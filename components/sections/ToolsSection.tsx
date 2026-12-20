@@ -1,13 +1,18 @@
 "use client";
 
 import { Code2, DraftingCompass, Gamepad2, Sparkles, Waypoints } from "lucide-react";
-import { toolGroups } from "../../data/portfolio";
+import { toolGroups as defaultToolGroups } from "../../data/portfolio";
+import type { ToolGroup } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 
 const icons = [Gamepad2, DraftingCompass, Code2, Waypoints, Sparkles];
 
-export function ToolsSection() {
+type ToolsSectionProps = {
+  toolGroups?: ToolGroup[];
+};
+
+export function ToolsSection({ toolGroups = defaultToolGroups }: ToolsSectionProps) {
   return (
     <section className="section tools" id="tools">
       <div className="container">
@@ -20,7 +25,7 @@ export function ToolsSection() {
         </Reveal>
         <div className="tools__grid">
           {toolGroups.map((group, index) => {
-            const Icon = icons[index];
+            const Icon = icons[index % icons.length];
             return (
               <Reveal key={group.label} delay={index * 0.06}>
                 <article className="tool-group">

@@ -1,9 +1,60 @@
 "use client";
 
-import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
+import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 
-export function ContactSection() {
+type ContactSectionProps = {
+  profile?: SiteProfileData;
+};
+
+export function ContactSection({ profile }: ContactSectionProps) {
+  const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
+  const phone = profile?.phone || "+62 858-7710-1785";
+  const whatsappUrl = profile?.whatsappUrl || "https://wa.me/6285877101785";
+
+  const [name, setName] = useState("");
+  const [senderEmail, setSenderEmail] = useState("");
+  const [messageBody, setMessageBody] = useState("");
+  const [website, setWebsite] = useState("");
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSending(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email: senderEmail,
+          body: messageBody,
+          website,
+        }),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string };
+      if (!response.ok || !data.ok) {
+        setFeedback({ type: "error", text: data.error ?? "Gagal mengirim pesan." });
+        return;
+      }
+      setName("");
+      setSenderEmail("");
+      setMessageBody("");
+      setFeedback({ type: "ok", text: "Pesan terkirim! Terima kasih sudah menghubungi saya." });
+      trackEvent({ eventType: "contact_click", target: "form" });
+    } catch {
+      setFeedback({ type: "error", text: "Koneksi gagal. Silakan coba via Email atau WhatsApp." });
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <section className="section contact" id="contact">
       <div className="container">
@@ -12,24 +63,109 @@ export function ContactSection() {
           <h2>Have an idea or opportunity in mind?</h2>
           <p>Let&apos;s discuss games, interfaces, applications, or creative digital projects.</p>
           <div className="contact__actions">
-            <a className="button button--primary" href="mailto:nmuhammadfikrifadillah@gmail.com">
+            <a
+              className="button button--primary"
+              href={`mailto:${email}`}
+              onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
+            >
               Contact Me <ArrowUpRight size={18} />
             </a>
-            <a className="button button--secondary" href="mailto:nmuhammadfikrifadillah@gmail.com">
+            <a
+              className="button button--secondary"
+              href={`mailto:${email}`}
+              onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
+            >
               <Mail size={18} /> Send an Email
             </a>
             <a
               className="button button--secondary"
-              href="https://wa.me/6285877101785"
+              href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "whatsapp" })}
             >
               <MessageCircle size={18} /> WhatsApp
             </a>
           </div>
+
+          <form className="contact-form" onSubmit={handleSubmit}>
+            <div className="contact-form__grid">
+              <label className="admin-field">
+                <span>Nama</span>
+                <input
+                  className="admin-input"
+                  name="name"
+                  placeholder="Nama Anda"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  minLength={2}
+                  maxLength={100}
+                  required
+                  disabled={sending}
+                />
+              </label>
+              <label className="admin-field">
+                <span>Email</span>
+                <input
+                  type="email"
+                  className="admin-input"
+                  name="email"
+                  placeholder="nama@email.com"
+                  value={senderEmail}
+                  onChange={(e) => setSenderEmail(e.target.value)}
+                  maxLength={160}
+                  required
+                  disabled={sending}
+                />
+              </label>
+              <label className="contact-form__honeypot" aria-hidden="true">
+                <span>Website</span>
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </label>
+              <label className="admin-field contact-form__full">
+                <span>Pesan</span>
+                <textarea
+                  className="admin-input"
+                  name="body"
+                  rows={4}
+                  placeholder="Ceritakan ide, proyek, atau pertanyaan Anda..."
+                  value={messageBody}
+                  onChange={(e) => setMessageBody(e.target.value)}
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                  disabled={sending}
+                />
+              </label>
+            </div>
+
+            {feedback && (
+              <p
+                className={`admin-alert ${feedback.type === "error" ? "admin-alert--error" : "admin-alert--ok"}`}
+                role="status"
+              >
+                {feedback.text}
+              </p>
+            )}
+
+            <div className="contact-form__actions">
+              <button type="submit" className="button button--primary" disabled={sending}>
+                <Send size={16} aria-hidden="true" />
+                {sending ? "Mengirim..." : "Kirim Pesan"}
+              </button>
+            </div>
+          </form>
+
           <div className="contact__details">
-            <span>nmuhammadfikrifadillah@gmail.com</span>
-            <span>+62 858-7710-1785</span>
+            <span>{email}</span>
+            <span>{phone}</span>
           </div>
         </Reveal>
       </div>

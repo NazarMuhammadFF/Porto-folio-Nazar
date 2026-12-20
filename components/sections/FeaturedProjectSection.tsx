@@ -1,11 +1,32 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowUpRight, GitBranch, Sparkles } from "lucide-react";
+import { trackEvent } from "../../lib/analytics-client";
+import type { PortfolioProject } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
 
-export function FeaturedProjectSection() {
+type FeaturedProjectSectionProps = {
+  project?: PortfolioProject;
+};
+
+export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps) {
+  const title = project?.title ?? "Farm Beware";
+  const category = project?.category ?? "Game development / systems design";
+  const description =
+    project?.description ??
+    "An interactive game project combining gameplay programming, game mechanics, UI/UX design, and player-focused experience design.";
+  const year = project?.year ?? "2026";
+  const technologies =
+    project && project.technologies.length > 0
+      ? project.technologies
+      : ["Unity", "Godot", "C#", "GDScript", "Game Design", "UI/UX"];
+  const repoUrl = project?.repositoryUrl && project.repositoryUrl !== "#" ? project.repositoryUrl : "https://github.com/";
+  const caseStudyHref = `/projects/${project?.slug ?? "farm-beware"}`;
+  const coverImageUrl = project?.coverImageUrl ?? null;
+
   return (
     <section className="section featured" id="featured-project">
       <div className="container">
@@ -14,44 +35,64 @@ export function FeaturedProjectSection() {
         </Reveal>
         <div className="featured__grid">
           <Reveal className="featured__visual">
-            <div className="game-scene" role="img" aria-label="Stylized placeholder scene for the featured game project">
-              <div className="game-scene__sky" />
-              <div className="game-scene__sun" />
-              <div className="game-scene__mountain game-scene__mountain--back" />
-              <div className="game-scene__mountain game-scene__mountain--front" />
-              <div className="game-scene__ground">
-                <i /><i /><i /><i /><i /><i />
+            {coverImageUrl ? (
+              <div className="game-scene game-scene--image">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={coverImageUrl} alt={title} className="project-cover-img" />
               </div>
-              <div className="game-scene__player" />
-              <div className="game-scene__hud">
-                <span>DAY 08</span><span>ENERGY 72</span>
+            ) : (
+              <div className="game-scene" role="img" aria-label={`Stylized placeholder scene for ${title}`}>
+                <div className="game-scene__sky" />
+                <div className="game-scene__sun" />
+                <div className="game-scene__mountain game-scene__mountain--back" />
+                <div className="game-scene__mountain game-scene__mountain--front" />
+                <div className="game-scene__ground">
+                  <i /><i /><i /><i /><i /><i />
+                </div>
+                <div className="game-scene__player" />
+                <div className="game-scene__hud">
+                  <span>DAY 08</span><span>ENERGY 72</span>
+                </div>
               </div>
-            </div>
+            )}
             <div className="featured__meta">
               <span><Sparkles size={14} /> Featured Project</span>
-              <span>2026 · In Development</span>
+              <span>{year} · In Development</span>
             </div>
           </Reveal>
           <Reveal className="featured__content" delay={0.12}>
-            <p className="eyebrow">Game development / systems design</p>
-            <h3>Farm Beware</h3>
-            <p className="featured__lead">
-              An interactive game project combining gameplay programming, game mechanics,
-              UI/UX design, and player-focused experience design.
-            </p>
+            <p className="eyebrow">{category}</p>
+            <h3>{title}</h3>
+            <p className="featured__lead">{description}</p>
             <dl className="project-facts">
-              <div><dt>Role</dt><dd>Game Developer</dd></div>
+              <div><dt>Role</dt><dd>{project?.caseStudyRole || "Game Developer"}</dd></div>
               <div><dt>Status</dt><dd>In Development</dd></div>
-              <div><dt>Year</dt><dd>2026</dd></div>
+              <div><dt>Year</dt><dd>{year}</dd></div>
             </dl>
             <div className="badge-list">
-              {["Unity", "Godot", "C#", "GDScript", "Game Design", "UI/UX"].map((item) => (
+              {technologies.map((item) => (
                 <TechnologyBadge key={item}>{item}</TechnologyBadge>
               ))}
             </div>
             <div className="featured__actions">
-              <a className="button button--primary" href="#projects">View Case Study <ArrowUpRight size={18} /></a>
-              <a className="button button--secondary" href="https://github.com/"><GitBranch size={18} /> View Repository</a>
+              <Link
+                className="button button--primary"
+                href={caseStudyHref}
+                onClick={() =>
+                  trackEvent({ eventType: "project_click", target: project?.slug ?? "farm-beware" })
+                }
+              >
+                View Case Study <ArrowUpRight size={18} />
+              </Link>
+              <a
+                className="button button--secondary"
+                href={repoUrl}
+                onClick={() =>
+                  trackEvent({ eventType: "project_click", target: `${project?.slug ?? "farm-beware"}:repo` })
+                }
+              >
+                <GitBranch size={18} /> View Repository
+              </a>
             </div>
           </Reveal>
         </div>
