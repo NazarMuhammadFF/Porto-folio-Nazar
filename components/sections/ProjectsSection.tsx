@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowUpRight, GitBranch } from "lucide-react";
+import { ArrowUpRight, GitBranch, Search, X } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import { projects as defaultProjects } from "../../data/portfolio";
 import type { Project, ProjectCategory } from "../../types/portfolio";
@@ -21,8 +21,30 @@ type ProjectsSectionProps = {
 
 export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionProps) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
+  const [query, setQuery] = useState("");
   const reducedMotion = useReducedMotion();
-  const visibleProjects = filter === "All" ? projects : projects.filter((project) => project.category === filter);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleProjects = projects.filter((project) => {
+    const matchesCategory = filter === "All" || project.category === filter;
+    if (!matchesCategory) return false;
+    if (!normalizedQuery) return true;
+
+    const haystack = [
+      project.title,
+      project.description,
+      project.category,
+      ...project.technologies,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+
+  function resetFilters() {
+    setFilter("All");
+    setQuery("");
+  }
 
   return (
     <section className="section projects" id="projects">
@@ -34,21 +56,60 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
               title="Selected Projects"
               description="A working archive of interactive products, interfaces, and experiments."
             />
-            <div className="project-filters" role="group" aria-label="Filter projects">
-              {filters.map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  className={filter === item ? "active" : ""}
-                  aria-pressed={filter === item}
-                  onClick={() => setFilter(item)}
-                >
-                  {item}
-                </button>
-              ))}
+            <div className="project-controls">
+              <div className="project-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Cari proyek atau teknologi..."
+                  aria-label="Cari proyek atau teknologi"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="project-search__clear"
+                    onClick={() => setQuery("")}
+                    aria-label="Hapus pencarian"
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+              <div className="project-filters" role="group" aria-label="Filter projects">
+                {filters.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    className={filter === item ? "active" : ""}
+                    aria-pressed={filter === item}
+                    onClick={() => setFilter(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </Reveal>
+        {visibleProjects.length === 0 ? (
+          <div className="projects-empty" role="status">
+            <p>
+              Tidak ada proyek yang cocok dengan filter{" "}
+              <strong>{filter}</strong>
+              {query.trim() ? (
+                <>
+                  {" "}dan kata kunci <strong>&ldquo;{query.trim()}&rdquo;</strong>
+                </>
+              ) : null}
+              .
+            </p>
+            <button type="button" className="button button--secondary" onClick={resetFilters}>
+              Reset Filter
+            </button>
+          </div>
+        ) : (
         <motion.div layout={!reducedMotion} className="projects__grid">
           {visibleProjects.map((project, index) => (
               <motion.article
@@ -105,6 +166,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
               </motion.article>
           ))}
         </motion.div>
+        )}
       </div>
     </section>
   );
