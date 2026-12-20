@@ -22,7 +22,10 @@ export function HeroSection({ profile }: HeroSectionProps) {
   const headline = locale === "id" ? t.hero.headline : (profile?.heroHeadline ?? t.hero.headline);
   const highlight = locale === "id" ? t.hero.highlight : (profile?.heroHighlight ?? t.hero.highlight);
   const description = t.hero.description;
-  const cvUrl = profile?.cvUrl || "/nazar-cv-placeholder.pdf";
+  const cvUrl =
+    profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
+      ? profile.cvUrl
+      : null;
   const githubUrl = profile?.githubUrl || "https://github.com/";
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
@@ -63,14 +66,16 @@ export function HeroSection({ profile }: HeroSectionProps) {
             <a className="button button--primary" href="#projects">
               {t.hero.exploreWork} <ArrowDownRight size={18} />
             </a>
-            <a
-              className="button button--secondary"
-              href={cvUrl}
-              download
-              onClick={() => trackEvent({ eventType: "cv_download", target: "hero_cv" })}
-            >
-              <Download size={18} /> {t.hero.downloadCv}
-            </a>
+            {cvUrl && (
+              <a
+                className="button button--secondary"
+                href={cvUrl}
+                download
+                onClick={() => trackEvent({ eventType: "cv_download", target: "hero_cv" })}
+              >
+                <Download size={18} /> {t.hero.downloadCv}
+              </a>
+            )}
           </div>
           <div className="hero__socials" aria-label="Social links">
             <span>{t.hero.findMeOn}</span>

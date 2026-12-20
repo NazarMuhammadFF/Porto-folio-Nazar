@@ -156,13 +156,17 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                     >
                       {t.projects.viewProject} <ArrowUpRight size={17} />
                     </Link>
-                    <a
-                      href={project.repositoryUrl}
-                      aria-label={`${project.title} repository`}
-                      onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
-                    >
-                      <GitBranch size={18} />
-                    </a>
+                    {project.repositoryUrl && project.repositoryUrl !== "#" && (
+                      <a
+                        href={project.repositoryUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`${project.title} repository`}
+                        onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
+                      >
+                        <GitBranch size={18} />
+                      </a>
+                    )}
                   </div>
                 </div>
               </motion.article>

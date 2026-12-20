@@ -2,13 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { Download, Globe, Menu, Moon, Sun, X } from "lucide-react";
+import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
 
-export function Navbar() {
+type NavbarProps = {
+  profile?: SiteProfileData;
+};
+
+export function Navbar({ profile }: NavbarProps) {
   const { locale, theme, t, toggleLocale, toggleTheme } = usePreferences();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("home");
+
+  const cvUrl =
+    profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
+      ? profile.cvUrl
+      : null;
 
   const links = [
     [t.nav.home, "home"],
@@ -78,10 +88,12 @@ export function Navbar() {
           >
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <a className="button button--small button--secondary navbar__cv" href="/nazar-cv-placeholder.pdf" download>
-            <Download size={16} aria-hidden="true" />
-            {t.nav.downloadCv}
-          </a>
+          {cvUrl && (
+            <a className="button button--small button--secondary navbar__cv" href={cvUrl} download>
+              <Download size={16} aria-hidden="true" />
+              {t.nav.downloadCv}
+            </a>
+          )}
         </div>
         <button
           className="icon-button navbar__menu"
@@ -110,9 +122,11 @@ export function Navbar() {
               <span>{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
           </div>
-          <a href="/nazar-cv-placeholder.pdf" download onClick={() => setMenuOpen(false)}>
-            {t.nav.downloadCv}
-          </a>
+          {cvUrl && (
+            <a href={cvUrl} download onClick={() => setMenuOpen(false)}>
+              {t.nav.downloadCv}
+            </a>
+          )}
         </nav>
       )}
     </header>

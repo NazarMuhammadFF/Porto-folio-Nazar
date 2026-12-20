@@ -30,7 +30,7 @@ export default async function Home() {
           <Link href="/admin/preview">Kelola Preview</Link>
         </div>
       )}
-      <Navbar />
+      <Navbar profile={data.profile} />
       <main>
         <HeroSection profile={data.profile} />
         <SkillsSection skills={data.skills} />
@@ -41,7 +41,7 @@ export default async function Home() {
         <AboutSection profile={data.profile} />
         <ContactSection profile={data.profile} />
       </main>
-      <Footer />
+      <Footer profile={data.profile} />
     </>
   );
 }

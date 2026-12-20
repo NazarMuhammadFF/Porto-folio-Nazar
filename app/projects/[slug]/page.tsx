@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
 export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   const { slug } = await params;
   const includeDrafts = await isDraftPreviewActive();
-  const { project, related } = await getProjectBySlug(slug, { includeDrafts });
+  const { project, related, profile } = await getProjectBySlug(slug, { includeDrafts });
 
   if (!project) {
     notFound();
@@ -57,7 +57,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           <Link href="/admin/preview">Kelola Preview</Link>
         </div>
       )}
-      <Navbar />
+      <Navbar profile={profile} />
       <main className="project-detail">
         <div className="container">
           <Link href="/#projects" className="project-detail__back">
@@ -175,7 +175,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           )}
         </div>
       </main>
-      <Footer />
+      <Footer profile={profile} />
     </>
   );
 }

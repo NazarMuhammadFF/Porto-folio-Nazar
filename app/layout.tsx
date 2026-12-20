@@ -34,11 +34,23 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase,
     title,
     description,
+    keywords: [
+      "Nazar Muhammad Fikri Fadillah",
+      "Game Developer",
+      "UI/UX Designer",
+      "AI Developer",
+      "Frontend Developer",
+      "Portfolio",
+    ],
+    authors: [{ name: "Nazar Muhammad Fikri Fadillah" }],
+    creator: "Nazar Muhammad Fikri Fadillah",
+    alternates: { canonical: "/" },
     icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
     openGraph: {
       title,
       description,
       type: "website",
+      siteName: "Nazar Portfolio",
       images: [{ url: "/og.png", width: 1200, height: 630, alt: "Nazar portfolio social preview" }],
     },
     twitter: {

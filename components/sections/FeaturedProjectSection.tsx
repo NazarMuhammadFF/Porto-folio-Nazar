@@ -25,7 +25,7 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
     project && project.technologies.length > 0
       ? project.technologies
       : ["Unity", "Godot", "C#", "GDScript", "Game Design", "UI/UX"];
-  const repoUrl = project?.repositoryUrl && project.repositoryUrl !== "#" ? project.repositoryUrl : "https://github.com/";
+  const repoUrl = project?.repositoryUrl && project.repositoryUrl !== "#" ? project.repositoryUrl : null;
   const caseStudyHref = `/projects/${project?.slug ?? "farm-beware"}`;
   const coverImageUrl = project?.coverImageUrl ?? null;
 
@@ -86,15 +86,19 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
               >
                 {t.featured.viewCaseStudy} <ArrowUpRight size={18} />
               </Link>
-              <a
-                className="button button--secondary"
-                href={repoUrl}
-                onClick={() =>
-                  trackEvent({ eventType: "project_click", target: `${project?.slug ?? "farm-beware"}:repo` })
-                }
-              >
-                <GitBranch size={18} /> {t.featured.viewRepo}
-              </a>
+              {repoUrl && (
+                <a
+                  className="button button--secondary"
+                  href={repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() =>
+                    trackEvent({ eventType: "project_click", target: `${project?.slug ?? "farm-beware"}:repo` })
+                  }
+                >
+                  <GitBranch size={18} /> {t.featured.viewRepo}
+                </a>
+              )}
             </div>
           </Reveal>
         </div>
