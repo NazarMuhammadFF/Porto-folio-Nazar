@@ -7,6 +7,7 @@ import {
   BarChart3,
   Eye,
   FolderKanban,
+  Inbox,
   LayoutDashboard,
   UserRound,
   Wrench,
@@ -18,6 +19,7 @@ const navItems = [
   { href: "/admin/projects", label: "Proyek", icon: FolderKanban },
   { href: "/admin/profile", label: "Profil & Kontak", icon: UserRound },
   { href: "/admin/skills", label: "Skills & Tools", icon: Wrench },
+  { href: "/admin/inbox", label: "Inbox", icon: Inbox },
   { href: "/admin/preview", label: "Live Preview", icon: Eye },
   { href: "/admin/analytics", label: "Analitik", icon: BarChart3 },
 ];

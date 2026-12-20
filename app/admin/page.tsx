@@ -74,6 +74,13 @@ export default async function AdminDashboardPage() {
             </div>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <Link className="admin-quick-card" href="/admin/inbox">
+            <div>
+              <strong>Inbox Pesan</strong>
+              <span>Baca, tandai selesai, atau hapus pesan dari pengunjung</span>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
           <Link className="admin-quick-card" href="/admin/analytics">
             <div>
               <strong>Analitik Pengunjung</strong>

@@ -2335,3 +2335,60 @@ section {
   color: var(--primary);
   font-size: 0.9rem;
 }
+
+/* Interactive contact form & admin inbox */
+.contact-form {
+  max-width: 680px;
+  margin: 32px 0 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  display: grid;
+  gap: 16px;
+}
+
+.contact-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.contact-form__full {
+  grid-column: 1 / -1;
+}
+
+.contact-form__honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-form__actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.admin-message-card.is-unread {
+  border-color: rgba(71, 215, 232, 0.45);
+}
+
+.admin-message-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--primary);
+  font-size: 0.88rem;
+}
+
+.admin-message-body {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 640px) {
+  .contact-form__grid {
+    grid-template-columns: 1fr;
+  }
+}

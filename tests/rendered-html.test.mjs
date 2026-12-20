@@ -51,7 +51,7 @@ test("server-renders the portfolio home page with expected metadata and content"
 });
 
 test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
-  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills", "/admin/preview", "/admin/analytics"]) {
+  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills", "/admin/inbox", "/admin/preview", "/admin/analytics"]) {
     const adminResponse = await render(route);
     assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
     const location = adminResponse.headers.get("location") ?? "";
