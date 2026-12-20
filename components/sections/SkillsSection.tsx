@@ -1,14 +1,19 @@
 "use client";
 
 import { ArrowUpRight, Bot, Gamepad2, LayoutTemplate, PanelsTopLeft } from "lucide-react";
-import { skills } from "../../data/portfolio";
+import { skills as defaultSkills } from "../../data/portfolio";
+import type { Skill } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
 
 const icons = [Gamepad2, LayoutTemplate, Bot, PanelsTopLeft];
 
-export function SkillsSection() {
+type SkillsSectionProps = {
+  skills?: Skill[];
+};
+
+export function SkillsSection({ skills = defaultSkills }: SkillsSectionProps) {
   return (
     <section className="section skills" id="skills">
       <div className="container">
@@ -21,7 +26,7 @@ export function SkillsSection() {
         </Reveal>
         <div className="skills__grid">
           {skills.map((skill, index) => {
-            const Icon = icons[index];
+            const Icon = icons[index % icons.length];
             return (
               <Reveal key={skill.title} delay={index * 0.08}>
                 <article className={`skill-card skill-card--${skill.accent}`}>

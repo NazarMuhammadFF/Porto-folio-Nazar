@@ -3,12 +3,29 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
+import type { SiteProfileData } from "../../lib/portfolio-repository";
 
 const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
 
-export function HeroSection() {
+type HeroSectionProps = {
+  profile?: SiteProfileData;
+};
+
+export function HeroSection({ profile }: HeroSectionProps) {
   const [roleIndex, setRoleIndex] = useState(0);
   const reducedMotion = useReducedMotion();
+
+  const greeting = profile?.heroGreeting ?? "Hello, I'm Nazar.";
+  const headline = profile?.heroHeadline ?? "I turn ideas into";
+  const highlight = profile?.heroHighlight ?? "interactive digital experiences.";
+  const description =
+    profile?.heroDescription ??
+    "Mahasiswa Informatika yang memadukan game development, UI/UX design, AI-assisted workflows, dan frontend development untuk membangun produk digital yang interaktif dan fungsional.";
+  const cvUrl = profile?.cvUrl || "/nazar-cv-placeholder.pdf";
+  const githubUrl = profile?.githubUrl || "https://github.com/";
+  const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
+  const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
+  const monogram = (profile?.displayName ?? "N").charAt(0).toUpperCase();
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -22,8 +39,8 @@ export function HeroSection() {
     <section className="hero" id="home">
       <div className="hero__grid container">
         <div className="hero__content">
-          <p className="hero__hello">Hello, I&apos;m Nazar.</p>
-          <h1>I turn ideas into <span>interactive digital experiences.</span></h1>
+          <p className="hero__hello">{greeting}</p>
+          <h1>{headline} <span>{highlight}</span></h1>
           <div className="role-line" aria-live="polite">
             <span className="role-line__label">Currently creating as</span>
             <span className="role-line__window">
@@ -40,31 +57,27 @@ export function HeroSection() {
               </AnimatePresence>
             </span>
           </div>
-          <p className="hero__description">
-            Mahasiswa Informatika yang memadukan game development, UI/UX design,
-            AI-assisted workflows, dan frontend development untuk membangun produk
-            digital yang interaktif dan fungsional.
-          </p>
+          <p className="hero__description">{description}</p>
           <div className="hero__actions">
             <a className="button button--primary" href="#projects">
               Explore My Work <ArrowDownRight size={18} />
             </a>
-            <a className="button button--secondary" href="/nazar-cv-placeholder.pdf" download>
+            <a className="button button--secondary" href={cvUrl} download>
               <Download size={18} /> Download CV
             </a>
           </div>
           <div className="hero__socials" aria-label="Social links">
             <span>Find me on</span>
-            <a href="https://github.com/" aria-label="GitHub"><GitBranch size={19} /></a>
-            <a href="https://linkedin.com/" aria-label="LinkedIn"><BriefcaseBusiness size={19} /></a>
-            <a href="mailto:nmuhammadfikrifadillah@gmail.com" aria-label="Email"><Mail size={19} /></a>
+            <a href={githubUrl} aria-label="GitHub"><GitBranch size={19} /></a>
+            <a href={linkedinUrl} aria-label="LinkedIn"><BriefcaseBusiness size={19} /></a>
+            <a href={`mailto:${email}`} aria-label="Email"><Mail size={19} /></a>
           </div>
         </div>
 
-        <div className="hero__portrait" aria-label="Profile placeholder for Nazar">
+        <div className="hero__portrait" aria-label={`Profile placeholder for ${profile?.displayName ?? "Nazar"}`}>
           <div className="portrait__offset" />
           <div className="portrait__frame">
-            <div className="portrait__monogram">N</div>
+            <div className="portrait__monogram">{monogram}</div>
             <div className="portrait__caption">
               <span>Based in Indonesia</span>
               <strong>Open to build</strong>

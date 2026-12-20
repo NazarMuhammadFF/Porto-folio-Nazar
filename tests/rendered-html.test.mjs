@@ -51,10 +51,12 @@ test("server-renders the portfolio home page with expected metadata and content"
 });
 
 test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
-  const adminResponse = await render("/admin");
-  assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
-  const location = adminResponse.headers.get("location") ?? "";
-  assert.match(location, /\/admin\/login\?next=%2Fadmin/);
+  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills"]) {
+    const adminResponse = await render(route);
+    assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
+    const location = adminResponse.headers.get("location") ?? "";
+    assert.match(location, new RegExp(`/admin/login\\?next=${encodeURIComponent(route)}`));
+  }
 
   const loginResponse = await render("/admin/login");
   assert.equal(loginResponse.status, 200);
@@ -68,9 +70,10 @@ test("home page composes the portfolio layout and sections", async () => {
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
   ]);
 
-  assert.match(page, /<HeroSection \/>/);
-  assert.match(page, /<ProjectsSection \/>/);
-  assert.match(page, /<ContactSection \/>/);
+  assert.match(page, /<HeroSection\b/);
+  assert.match(page, /<ProjectsSection\b/);
+  assert.match(page, /<ContactSection\b/);
+  assert.match(page, /getPortfolioData\(\{\s*includeDrafts:\s*false\s*\}\)/);
   assert.match(layout, /generateMetadata/);
   assert.doesNotMatch(layout, /codex-preview|_sites-preview|Starter Project/);
 });

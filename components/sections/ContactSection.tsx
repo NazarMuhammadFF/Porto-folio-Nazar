@@ -1,9 +1,18 @@
 "use client";
 
 import { ArrowUpRight, Mail, MessageCircle } from "lucide-react";
+import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 
-export function ContactSection() {
+type ContactSectionProps = {
+  profile?: SiteProfileData;
+};
+
+export function ContactSection({ profile }: ContactSectionProps) {
+  const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
+  const phone = profile?.phone || "+62 858-7710-1785";
+  const whatsappUrl = profile?.whatsappUrl || "https://wa.me/6285877101785";
+
   return (
     <section className="section contact" id="contact">
       <div className="container">
@@ -12,15 +21,15 @@ export function ContactSection() {
           <h2>Have an idea or opportunity in mind?</h2>
           <p>Let&apos;s discuss games, interfaces, applications, or creative digital projects.</p>
           <div className="contact__actions">
-            <a className="button button--primary" href="mailto:nmuhammadfikrifadillah@gmail.com">
+            <a className="button button--primary" href={`mailto:${email}`}>
               Contact Me <ArrowUpRight size={18} />
             </a>
-            <a className="button button--secondary" href="mailto:nmuhammadfikrifadillah@gmail.com">
+            <a className="button button--secondary" href={`mailto:${email}`}>
               <Mail size={18} /> Send an Email
             </a>
             <a
               className="button button--secondary"
-              href="https://wa.me/6285877101785"
+              href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
             >
@@ -28,8 +37,8 @@ export function ContactSection() {
             </a>
           </div>
           <div className="contact__details">
-            <span>nmuhammadfikrifadillah@gmail.com</span>
-            <span>+62 858-7710-1785</span>
+            <span>{email}</span>
+            <span>{phone}</span>
           </div>
         </Reveal>
       </div>
