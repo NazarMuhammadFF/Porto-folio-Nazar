@@ -1,0 +1,255 @@
+import { asc, eq } from "drizzle-orm";
+import { getOptionalDb } from "../db";
+import * as schema from "../db/schema";
+import { defaultProjectSeeds, defaultSiteProfile, defaultSkillSeeds, defaultToolSeeds } from "../db/seed-data";
+import type { Project, ProjectCategory, Skill } from "../types/portfolio";
+
+export type PortfolioProject = Project & {
+  coverImageUrl: string | null;
+  caseStudyRole: string;
+  caseStudyChallenge: string;
+  caseStudySolution: string;
+  gallery: string[];
+  status: "draft" | "published";
+  sortOrder: number;
+};
+
+export type SiteProfileData = {
+  displayName: string;
+  fullName: string;
+  heroGreeting: string;
+  heroHeadline: string;
+  heroHighlight: string;
+  heroDescription: string;
+  aboutText: string;
+  locationLabel: string;
+  statuses: string[];
+  email: string;
+  phone: string;
+  whatsappUrl: string;
+  githubUrl: string;
+  linkedinUrl: string;
+  cvUrl: string;
+  avatarUrl: string | null;
+};
+
+export type ToolGroup = {
+  label: string;
+  items: string[];
+};
+
+function parseStringArray(raw: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function mapProjectRow(row: schema.ProjectRow): PortfolioProject {
+  const category = (["Game", "UI/UX", "AI", "Frontend"].includes(row.category)
+    ? row.category
+    : "Frontend") as ProjectCategory;
+  const visual = (["terrain", "wireframe", "network", "interface"].includes(row.visual)
+    ? row.visual
+    : "interface") as Project["visual"];
+  const status = row.status === "draft" ? "draft" : "published";
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    category,
+    description: row.description,
+    year: row.year,
+    technologies: parseStringArray(row.technologiesJson),
+    repositoryUrl: row.repositoryUrl || "#",
+    liveDemoUrl: row.liveDemoUrl || "#",
+    coverImageUrl: row.coverImageUrl ?? null,
+    visual,
+    caseStudyRole: row.caseStudyRole,
+    caseStudyChallenge: row.caseStudyChallenge,
+    caseStudySolution: row.caseStudySolution,
+    gallery: parseStringArray(row.galleryJson),
+    featured: row.featured,
+    status,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function getFallbackProjects(): PortfolioProject[] {
+  return defaultProjectSeeds.map((project, index) => ({
+    id: index + 1,
+    slug: project.slug,
+    title: project.title,
+    category: project.category as ProjectCategory,
+    description: project.description,
+    year: project.year,
+    technologies: parseStringArray(project.technologiesJson),
+    repositoryUrl: project.repositoryUrl || "#",
+    liveDemoUrl: project.liveDemoUrl || "#",
+    coverImageUrl: project.coverImageUrl,
+    visual: project.visual as Project["visual"],
+    caseStudyRole: project.caseStudyRole,
+    caseStudyChallenge: project.caseStudyChallenge,
+    caseStudySolution: project.caseStudySolution,
+    gallery: [],
+    featured: project.featured,
+    status: project.status,
+    sortOrder: project.sortOrder,
+  }));
+}
+
+function getFallbackSkills(): Skill[] {
+  return defaultSkillSeeds.map((skill) => ({
+    number: skill.number,
+    title: skill.title,
+    description: skill.description,
+    technologies: parseStringArray(skill.technologiesJson),
+    accent: skill.accent as Skill["accent"],
+  }));
+}
+
+function getFallbackToolGroups(): ToolGroup[] {
+  return defaultToolSeeds.map((group) => ({
+    label: group.groupLabel,
+    items: parseStringArray(group.itemsJson),
+  }));
+}
+
+export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
+  const includeDrafts = options?.includeDrafts ?? false;
+  const db = getOptionalDb();
+
+  if (!db) {
+    return {
+      source: "fallback" as const,
+      profile: {
+        displayName: defaultSiteProfile.displayName,
+        fullName: defaultSiteProfile.fullName,
+        heroGreeting: defaultSiteProfile.heroGreeting,
+        heroHeadline: defaultSiteProfile.heroHeadline,
+        heroHighlight: defaultSiteProfile.heroHighlight,
+        heroDescription: defaultSiteProfile.heroDescription,
+        aboutText: defaultSiteProfile.aboutText,
+        locationLabel: defaultSiteProfile.locationLabel,
+        statuses: [...defaultSiteProfile.statuses],
+        email: defaultSiteProfile.email,
+        phone: defaultSiteProfile.phone,
+        whatsappUrl: defaultSiteProfile.whatsappUrl,
+        githubUrl: defaultSiteProfile.githubUrl,
+        linkedinUrl: defaultSiteProfile.linkedinUrl,
+        cvUrl: defaultSiteProfile.cvUrl,
+        avatarUrl: defaultSiteProfile.avatarUrl,
+      } satisfies SiteProfileData,
+      projects: getFallbackProjects(),
+      skills: getFallbackSkills(),
+      toolGroups: getFallbackToolGroups(),
+    };
+  }
+
+  try {
+    const [profileRows, projectRows, skillRows, toolRows] = await Promise.all([
+      db.select().from(schema.siteProfile).where(eq(schema.siteProfile.id, 1)).limit(1),
+      includeDrafts
+        ? db.select().from(schema.projects).orderBy(asc(schema.projects.sortOrder), asc(schema.projects.id))
+        : db
+            .select()
+            .from(schema.projects)
+            .where(eq(schema.projects.status, "published"))
+            .orderBy(asc(schema.projects.sortOrder), asc(schema.projects.id)),
+      db.select().from(schema.skills).orderBy(asc(schema.skills.sortOrder), asc(schema.skills.id)),
+      db.select().from(schema.tools).orderBy(asc(schema.tools.sortOrder), asc(schema.tools.id)),
+    ]);
+
+    const profileRow = profileRows[0];
+    const profile: SiteProfileData = profileRow
+      ? {
+          displayName: profileRow.displayName,
+          fullName: profileRow.fullName,
+          heroGreeting: profileRow.heroGreeting,
+          heroHeadline: profileRow.heroHeadline,
+          heroHighlight: profileRow.heroHighlight,
+          heroDescription: profileRow.heroDescription,
+          aboutText: profileRow.aboutText,
+          locationLabel: profileRow.locationLabel,
+          statuses: parseStringArray(profileRow.statusesJson),
+          email: profileRow.email,
+          phone: profileRow.phone,
+          whatsappUrl: profileRow.whatsappUrl,
+          githubUrl: profileRow.githubUrl,
+          linkedinUrl: profileRow.linkedinUrl,
+          cvUrl: profileRow.cvUrl,
+          avatarUrl: profileRow.avatarUrl ?? null,
+        }
+      : {
+          displayName: defaultSiteProfile.displayName,
+          fullName: defaultSiteProfile.fullName,
+          heroGreeting: defaultSiteProfile.heroGreeting,
+          heroHeadline: defaultSiteProfile.heroHeadline,
+          heroHighlight: defaultSiteProfile.heroHighlight,
+          heroDescription: defaultSiteProfile.heroDescription,
+          aboutText: defaultSiteProfile.aboutText,
+          locationLabel: defaultSiteProfile.locationLabel,
+          statuses: [...defaultSiteProfile.statuses],
+          email: defaultSiteProfile.email,
+          phone: defaultSiteProfile.phone,
+          whatsappUrl: defaultSiteProfile.whatsappUrl,
+          githubUrl: defaultSiteProfile.githubUrl,
+          linkedinUrl: defaultSiteProfile.linkedinUrl,
+          cvUrl: defaultSiteProfile.cvUrl,
+          avatarUrl: defaultSiteProfile.avatarUrl,
+        };
+
+    return {
+      source: "d1" as const,
+      profile,
+      projects: projectRows.length > 0 ? projectRows.map(mapProjectRow) : getFallbackProjects(),
+      skills:
+        skillRows.length > 0
+          ? skillRows.map((row) => ({
+              number: row.number,
+              title: row.title,
+              description: row.description,
+              technologies: parseStringArray(row.technologiesJson),
+              accent: row.accent as Skill["accent"],
+            }))
+          : getFallbackSkills(),
+      toolGroups:
+        toolRows.length > 0
+          ? toolRows.map((row) => ({
+              label: row.groupLabel,
+              items: parseStringArray(row.itemsJson),
+            }))
+          : getFallbackToolGroups(),
+    };
+  } catch {
+    return {
+      source: "fallback" as const,
+      profile: {
+        displayName: defaultSiteProfile.displayName,
+        fullName: defaultSiteProfile.fullName,
+        heroGreeting: defaultSiteProfile.heroGreeting,
+        heroHeadline: defaultSiteProfile.heroHeadline,
+        heroHighlight: defaultSiteProfile.heroHighlight,
+        heroDescription: defaultSiteProfile.heroDescription,
+        aboutText: defaultSiteProfile.aboutText,
+        locationLabel: defaultSiteProfile.locationLabel,
+        statuses: [...defaultSiteProfile.statuses],
+        email: defaultSiteProfile.email,
+        phone: defaultSiteProfile.phone,
+        whatsappUrl: defaultSiteProfile.whatsappUrl,
+        githubUrl: defaultSiteProfile.githubUrl,
+        linkedinUrl: defaultSiteProfile.linkedinUrl,
+        cvUrl: defaultSiteProfile.cvUrl,
+        avatarUrl: defaultSiteProfile.avatarUrl,
+      } satisfies SiteProfileData,
+      projects: getFallbackProjects(),
+      skills: getFallbackSkills(),
+      toolGroups: getFallbackToolGroups(),
+    };
+  }
+}
