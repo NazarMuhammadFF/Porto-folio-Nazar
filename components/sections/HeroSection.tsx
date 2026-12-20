@@ -26,6 +26,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
     profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
       ? profile.cvUrl
       : null;
+  const isExternalCv = Boolean(cvUrl && /^https?:\/\//i.test(cvUrl));
   const githubUrl = profile?.githubUrl || "https://github.com/";
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
@@ -70,7 +71,9 @@ export function HeroSection({ profile }: HeroSectionProps) {
               <a
                 className="button button--secondary"
                 href={cvUrl}
-                download
+                target={isExternalCv ? "_blank" : undefined}
+                rel={isExternalCv ? "noreferrer" : undefined}
+                download={isExternalCv ? undefined : true}
                 onClick={() => trackEvent({ eventType: "cv_download", target: "hero_cv" })}
               >
                 <Download size={18} /> {t.hero.downloadCv}

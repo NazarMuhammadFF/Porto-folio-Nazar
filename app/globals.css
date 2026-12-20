@@ -1603,6 +1603,12 @@ section {
   color: var(--muted);
 }
 
+.admin-field__hint {
+  color: var(--quiet);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
 .admin-input-wrap {
   display: flex;
   align-items: center;

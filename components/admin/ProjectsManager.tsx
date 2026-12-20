@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Pencil, Plus, Star, Trash2, Upload } from "lucide-react";
+import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import type { PortfolioProject } from "../../lib/portfolio-repository";
 import type { ProjectCategory } from "../../types/portfolio";
 
@@ -79,30 +79,7 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
   const [projects, setProjects] = useState<PortfolioProject[]>(initialProjects);
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
-
-  async function handleUploadImage(file: File) {
-    setUploading(true);
-    setFeedback(null);
-    try {
-      const payload = new FormData();
-      payload.append("file", file);
-      payload.append("folder", "projects");
-      const response = await fetch("/api/admin/media", { method: "POST", body: payload });
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setFeedback({ type: "error", text: data.error ?? "Gagal mengupload gambar." });
-        return;
-      }
-      setForm((current) => (current ? { ...current, coverImageUrl: data.url ?? "" } : current));
-      setFeedback({ type: "ok", text: "Gambar berhasil diupload ke R2." });
-    } catch {
-      setFeedback({ type: "error", text: "Gagal menghubungi server upload." });
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -330,30 +307,16 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               </select>
             </label>
             <label className="admin-field">
-              <span>Cover Image URL / Upload R2</span>
-              <div className="admin-upload-row">
-                <input
-                  className="admin-input"
-                  placeholder="/api/media/projects/..."
-                  value={form.coverImageUrl}
-                  onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-                />
-                <label className="button button--secondary admin-upload-btn">
-                  <Upload size={15} aria-hidden="true" />
-                  {uploading ? "..." : "Upload"}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    hidden
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleUploadImage(file);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
-              </div>
+              <span>Cover Image URL (public/images atau URL luar)</span>
+              <input
+                className="admin-input"
+                placeholder="/images/farm-beware.png"
+                value={form.coverImageUrl}
+                onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
+              />
+              <small className="admin-field__hint">
+                Taruh file gambar di <code>public/images/</code> lalu isi <code>/images/nama-file.png</code>.
+              </small>
             </label>
             <label className="admin-field">
               <span>Peran (Studi Kasus)</span>

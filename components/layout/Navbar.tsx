@@ -19,6 +19,7 @@ export function Navbar({ profile }: NavbarProps) {
     profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
       ? profile.cvUrl
       : null;
+  const isExternalCv = Boolean(cvUrl && /^https?:\/\//i.test(cvUrl));
 
   const links = [
     [t.nav.home, "home"],
@@ -89,7 +90,13 @@ export function Navbar({ profile }: NavbarProps) {
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
           {cvUrl && (
-            <a className="button button--small button--secondary navbar__cv" href={cvUrl} download>
+            <a
+              className="button button--small button--secondary navbar__cv"
+              href={cvUrl}
+              target={isExternalCv ? "_blank" : undefined}
+              rel={isExternalCv ? "noreferrer" : undefined}
+              download={isExternalCv ? undefined : true}
+            >
               <Download size={16} aria-hidden="true" />
               {t.nav.downloadCv}
             </a>
@@ -123,7 +130,13 @@ export function Navbar({ profile }: NavbarProps) {
             </button>
           </div>
           {cvUrl && (
-            <a href={cvUrl} download onClick={() => setMenuOpen(false)}>
+            <a
+              href={cvUrl}
+              target={isExternalCv ? "_blank" : undefined}
+              rel={isExternalCv ? "noreferrer" : undefined}
+              download={isExternalCv ? undefined : true}
+              onClick={() => setMenuOpen(false)}
+            >
               {t.nav.downloadCv}
             </a>
           )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Save, Upload } from "lucide-react";
+import { Save } from "lucide-react";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 
 type ProfileFormProps = {
@@ -15,30 +15,7 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
     statusesText: initialProfile.statuses.join(", "),
   });
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
-
-  async function handleUploadCv(file: File) {
-    setUploading(true);
-    setFeedback(null);
-    try {
-      const payload = new FormData();
-      payload.append("file", file);
-      payload.append("folder", "cv");
-      const response = await fetch("/api/admin/media", { method: "POST", body: payload });
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        setFeedback({ type: "error", text: data.error ?? "Gagal upload CV." });
-        return;
-      }
-      setProfile((current) => ({ ...current, cvUrl: data.url ?? current.cvUrl }));
-      setFeedback({ type: "ok", text: "File CV berhasil diupload ke R2. Klik Simpan Profil untuk menerapkan." });
-    } catch {
-      setFeedback({ type: "error", text: "Koneksi gagal saat upload CV." });
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -221,29 +198,17 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
             />
           </label>
           <label className="admin-field">
-            <span>URL File CV (PDF)</span>
-            <div className="admin-upload-row">
-              <input
-                className="admin-input"
-                value={profile.cvUrl}
-                onChange={(e) => setProfile({ ...profile, cvUrl: e.target.value })}
-              />
-              <label className="button button--secondary admin-upload-btn">
-                <Upload size={15} aria-hidden="true" />
-                {uploading ? "..." : "Upload PDF"}
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  hidden
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void handleUploadCv(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-            </div>
+            <span>URL File CV (PDF / Google Drive)</span>
+            <input
+              className="admin-input"
+              placeholder="/cv-nazar.pdf atau link Google Drive"
+              value={profile.cvUrl}
+              onChange={(e) => setProfile({ ...profile, cvUrl: e.target.value })}
+            />
+            <small className="admin-field__hint">
+              Pakai <code>/cv-nazar.pdf</code> (folder <code>public/</code>) atau link Google Drive publik
+              (<code>https://drive.google.com/file/d/&lt;ID&gt;/view</code>).
+            </small>
           </label>
         </div>
 
