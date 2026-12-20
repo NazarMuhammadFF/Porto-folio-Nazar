@@ -5,12 +5,14 @@ import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 type ContactSectionProps = {
   profile?: SiteProfileData;
 };
 
 export function ContactSection({ profile }: ContactSectionProps) {
+  const { t } = usePreferences();
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const phone = profile?.phone || "+62 858-7710-1785";
   const whatsappUrl = profile?.whatsappUrl || "https://wa.me/6285877101785";
@@ -59,23 +61,23 @@ export function ContactSection({ profile }: ContactSectionProps) {
     <section className="section contact" id="contact">
       <div className="container">
         <Reveal className="contact__panel">
-          <p className="eyebrow">07 / Start a conversation</p>
-          <h2>Have an idea or opportunity in mind?</h2>
-          <p>Let&apos;s discuss games, interfaces, applications, or creative digital projects.</p>
+          <p className="eyebrow">{t.contact.eyebrow}</p>
+          <h2>{t.contact.title}</h2>
+          <p>{t.contact.description}</p>
           <div className="contact__actions">
             <a
               className="button button--primary"
               href={`mailto:${email}`}
               onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
             >
-              Contact Me <ArrowUpRight size={18} />
+              {t.contact.contactMe} <ArrowUpRight size={18} />
             </a>
             <a
               className="button button--secondary"
               href={`mailto:${email}`}
               onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
             >
-              <Mail size={18} /> Send an Email
+              <Mail size={18} /> {t.contact.sendEmail}
             </a>
             <a
               className="button button--secondary"
@@ -84,18 +86,18 @@ export function ContactSection({ profile }: ContactSectionProps) {
               rel="noreferrer"
               onClick={() => trackEvent({ eventType: "contact_click", target: "whatsapp" })}
             >
-              <MessageCircle size={18} /> WhatsApp
+              <MessageCircle size={18} /> {t.contact.whatsapp}
             </a>
           </div>
 
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="contact-form__grid">
               <label className="admin-field">
-                <span>Nama</span>
+                <span>{t.contact.formName}</span>
                 <input
                   className="admin-input"
                   name="name"
-                  placeholder="Nama Anda"
+                  placeholder={t.contact.formNamePlaceholder}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   minLength={2}
@@ -105,7 +107,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                 />
               </label>
               <label className="admin-field">
-                <span>Email</span>
+                <span>{t.contact.formEmail}</span>
                 <input
                   type="email"
                   className="admin-input"
@@ -130,12 +132,12 @@ export function ContactSection({ profile }: ContactSectionProps) {
                 />
               </label>
               <label className="admin-field contact-form__full">
-                <span>Pesan</span>
+                <span>{t.contact.formMessage}</span>
                 <textarea
                   className="admin-input"
                   name="body"
                   rows={4}
-                  placeholder="Ceritakan ide, proyek, atau pertanyaan Anda..."
+                  placeholder={t.contact.formMessagePlaceholder}
                   value={messageBody}
                   onChange={(e) => setMessageBody(e.target.value)}
                   minLength={10}
@@ -158,7 +160,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
             <div className="contact-form__actions">
               <button type="submit" className="button button--primary" disabled={sending}>
                 <Send size={16} aria-hidden="true" />
-                {sending ? "Mengirim..." : "Kirim Pesan"}
+                {sending ? t.contact.sending : t.contact.send}
               </button>
             </div>
           </form>

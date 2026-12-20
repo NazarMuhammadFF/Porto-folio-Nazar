@@ -6,6 +6,7 @@ import type { Skill } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 const icons = [Gamepad2, LayoutTemplate, Bot, PanelsTopLeft];
 
@@ -14,14 +15,16 @@ type SkillsSectionProps = {
 };
 
 export function SkillsSection({ skills = defaultSkills }: SkillsSectionProps) {
+  const { t } = usePreferences();
+
   return (
     <section className="section skills" id="skills">
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow="01 / Disciplines"
-            title="Explore My Skills"
-            description="Four disciplines, one approach: turning ideas into meaningful digital products."
+            eyebrow={t.skills.eyebrow}
+            title={t.skills.title}
+            description={t.skills.description}
           />
         </Reveal>
         <div className="skills__grid">
@@ -41,7 +44,7 @@ export function SkillsSection({ skills = defaultSkills }: SkillsSectionProps) {
                       <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
                     ))}
                   </div>
-                  <a href="#tools">Explore <ArrowUpRight size={16} /></a>
+                  <a href="#tools">{t.skills.explore} <ArrowUpRight size={16} /></a>
                 </article>
               </Reveal>
             );

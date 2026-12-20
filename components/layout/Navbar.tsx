@@ -1,21 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Menu, X } from "lucide-react";
-
-const links = [
-  ["Home", "home"],
-  ["Skills", "skills"],
-  ["Projects", "projects"],
-  ["Process", "process"],
-  ["About", "about"],
-  ["Contact", "contact"],
-];
+import { Download, Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 export function Navbar() {
+  const { locale, theme, t, toggleLocale, toggleTheme } = usePreferences();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("home");
+
+  const links = [
+    [t.nav.home, "home"],
+    [t.nav.skills, "skills"],
+    [t.nav.projects, "projects"],
+    [t.nav.process, "process"],
+    [t.nav.about, "about"],
+    [t.nav.contact, "contact"],
+  ] as const;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -32,7 +34,7 @@ export function Navbar() {
       { rootMargin: "-20% 0px -65%", threshold: [0.05, 0.2, 0.5] },
     );
 
-    links.forEach(([, id]) => {
+    ["home", "skills", "projects", "process", "about", "contact"].forEach((id) => {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
     });
@@ -56,10 +58,31 @@ export function Navbar() {
             </a>
           ))}
         </nav>
-        <a className="button button--small button--secondary navbar__cv" href="/nazar-cv-placeholder.pdf" download>
-          <Download size={16} aria-hidden="true" />
-          Download CV
-        </a>
+        <div className="navbar__controls">
+          <button
+            type="button"
+            className="navbar__pill-btn"
+            onClick={toggleLocale}
+            aria-label={locale === "en" ? "Switch language to Indonesian" : "Ganti bahasa ke Inggris"}
+            title={locale === "en" ? "Switch to Bahasa Indonesia" : "Switch to English"}
+          >
+            <Globe size={14} aria-hidden="true" />
+            <span>{locale.toUpperCase()}</span>
+          </button>
+          <button
+            type="button"
+            className="icon-button navbar__theme-btn"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <a className="button button--small button--secondary navbar__cv" href="/nazar-cv-placeholder.pdf" download>
+            <Download size={16} aria-hidden="true" />
+            {t.nav.downloadCv}
+          </a>
+        </div>
         <button
           className="icon-button navbar__menu"
           type="button"
@@ -77,8 +100,18 @@ export function Navbar() {
               {label}
             </a>
           ))}
+          <div className="mobile-menu__prefs">
+            <button type="button" className="navbar__pill-btn" onClick={toggleLocale}>
+              <Globe size={14} aria-hidden="true" />
+              <span>{locale === "en" ? "Bahasa Indonesia" : "English"}</span>
+            </button>
+            <button type="button" className="navbar__pill-btn" onClick={toggleTheme}>
+              {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
+          </div>
           <a href="/nazar-cv-placeholder.pdf" download onClick={() => setMenuOpen(false)}>
-            Download CV
+            {t.nav.downloadCv}
           </a>
         </nav>
       )}

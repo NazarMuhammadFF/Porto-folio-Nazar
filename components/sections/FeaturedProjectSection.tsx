@@ -7,12 +7,14 @@ import type { PortfolioProject } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 type FeaturedProjectSectionProps = {
   project?: PortfolioProject;
 };
 
 export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps) {
+  const { t } = usePreferences();
   const title = project?.title ?? "Farm Beware";
   const category = project?.category ?? "Game development / systems design";
   const description =
@@ -31,7 +33,7 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
     <section className="section featured" id="featured-project">
       <div className="container">
         <Reveal>
-          <SectionHeading eyebrow="02 / Selected Case" title="Featured Game Project" />
+          <SectionHeading eyebrow={t.featured.eyebrow} title={t.featured.title} />
         </Reveal>
         <div className="featured__grid">
           <Reveal className="featured__visual">
@@ -56,8 +58,8 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
               </div>
             )}
             <div className="featured__meta">
-              <span><Sparkles size={14} /> Featured Project</span>
-              <span>{year} · In Development</span>
+              <span><Sparkles size={14} /> {t.featured.badge}</span>
+              <span>{year} · {t.featured.inDev}</span>
             </div>
           </Reveal>
           <Reveal className="featured__content" delay={0.12}>
@@ -65,9 +67,9 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
             <h3>{title}</h3>
             <p className="featured__lead">{description}</p>
             <dl className="project-facts">
-              <div><dt>Role</dt><dd>{project?.caseStudyRole || "Game Developer"}</dd></div>
-              <div><dt>Status</dt><dd>In Development</dd></div>
-              <div><dt>Year</dt><dd>{year}</dd></div>
+              <div><dt>{t.featured.role}</dt><dd>{project?.caseStudyRole || "Game Developer"}</dd></div>
+              <div><dt>{t.featured.status}</dt><dd>{t.featured.inDev}</dd></div>
+              <div><dt>{t.featured.year}</dt><dd>{year}</dd></div>
             </dl>
             <div className="badge-list">
               {technologies.map((item) => (
@@ -82,7 +84,7 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
                   trackEvent({ eventType: "project_click", target: project?.slug ?? "farm-beware" })
                 }
               >
-                View Case Study <ArrowUpRight size={18} />
+                {t.featured.viewCaseStudy} <ArrowUpRight size={18} />
               </Link>
               <a
                 className="button button--secondary"
@@ -91,7 +93,7 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
                   trackEvent({ eventType: "project_click", target: `${project?.slug ?? "farm-beware"}:repo` })
                 }
               >
-                <GitBranch size={18} /> View Repository
+                <GitBranch size={18} /> {t.featured.viewRepo}
               </a>
             </div>
           </Reveal>
