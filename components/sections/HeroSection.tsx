@@ -7,6 +7,7 @@ import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
 import { PixelCanvas } from "../ui/PixelCanvas";
+import { HeroNAnatomy } from "./HeroNAnatomy";
 
 const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
 const DARK_PIXEL_COLORS = ["#f8fafc", "#e2e8f0", "#cbd5e1", "#93c5fd"];
@@ -34,7 +35,6 @@ export function HeroSection({ profile }: HeroSectionProps) {
   const githubUrl = profile?.githubUrl || "https://github.com/";
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
-  const monogram = (profile?.displayName ?? "N").charAt(0).toUpperCase();
   const avatarUrl = profile?.avatarUrl && profile.avatarUrl !== "#" ? profile.avatarUrl : null;
   const pixelColors = theme === "light" ? LIGHT_PIXEL_COLORS : DARK_PIXEL_COLORS;
 
@@ -123,7 +123,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
             onBlur={() => setPortraitActive(false)}
           >
             <div className="portrait__stage">
-              <div className="portrait__monogram">{monogram}</div>
+              <HeroNAnatomy active={portraitActive} hasPhoto={Boolean(avatarUrl)} />
               {avatarUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -135,8 +135,10 @@ export function HeroSection({ profile }: HeroSectionProps) {
               <PixelCanvas
                 active={portraitActive}
                 colors={pixelColors}
-                gap={6}
-                speed={35}
+                gap={14}
+                maxSize={7}
+                speed={22}
+                revealSrc={avatarUrl}
                 className="portrait__pixels"
               />
             </div>

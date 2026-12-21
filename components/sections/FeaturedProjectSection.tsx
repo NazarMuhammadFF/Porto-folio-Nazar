@@ -7,6 +7,7 @@ import type { PortfolioProject } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
+import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
 import { usePreferences } from "../providers/PreferencesProvider";
 import { getProjectContextLabel, hasPartnerContext } from "../../lib/i18n";
 
@@ -50,18 +51,14 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
                 <img src={coverImageUrl} alt={title} className="project-cover-img" />
               </div>
             ) : (
-              <div className="game-scene" role="img" aria-label={`Stylized placeholder scene for ${title}`}>
-                <div className="game-scene__sky" />
-                <div className="game-scene__sun" />
-                <div className="game-scene__mountain game-scene__mountain--back" />
-                <div className="game-scene__mountain game-scene__mountain--front" />
-                <div className="game-scene__ground">
-                  <i /><i /><i /><i /><i /><i />
-                </div>
-                <div className="game-scene__player" />
-                <div className="game-scene__hud">
-                  <span>DAY 08</span><span>ENERGY 72</span>
-                </div>
+              <div className="game-scene" role="img" aria-label={`Cover placeholder for ${title}`}>
+                <ProjectPlaceholderCover
+                  title={title}
+                  category={category}
+                  year={year}
+                  slug={project?.slug ?? "featured-project"}
+                  variant="featured"
+                />
               </div>
             )}
             <div className="featured__meta">

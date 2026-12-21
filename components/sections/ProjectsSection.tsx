@@ -10,6 +10,7 @@ import type { Project, ProjectCategory } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
+import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
 import { usePreferences } from "../providers/PreferencesProvider";
 import {
   getProjectContextLabel,
@@ -132,12 +133,20 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
               >
                 <div className="project-card__visual" aria-hidden={!project.coverImageUrl}>
                   {project.coverImageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={project.coverImageUrl} alt={project.title} className="project-cover-img" />
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={project.coverImageUrl} alt={project.title} className="project-cover-img" />
+                      <span>{project.category}</span>
+                    </>
                   ) : (
-                    <div className="project-card__art"><i /><i /><i /><i /></div>
+                    <ProjectPlaceholderCover
+                      title={project.title}
+                      category={project.category}
+                      year={project.year}
+                      slug={project.slug}
+                      variant="card"
+                    />
                   )}
-                  <span>{project.category}</span>
                 </div>
                 <div className="project-card__body">
                   <div className="project-card__meta">

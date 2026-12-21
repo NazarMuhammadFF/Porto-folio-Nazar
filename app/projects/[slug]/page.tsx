@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowUpRight, GitBranch } from "lucide-react";
 import { Navbar } from "../../../components/layout/Navbar";
 import { Footer } from "../../../components/layout/Footer";
 import { TechnologyBadge } from "../../../components/ui/TechnologyBadge";
+import { ProjectPlaceholderCover } from "../../../components/ui/ProjectPlaceholderCover";
 import { PageViewTracker } from "../../../components/analytics/PageViewTracker";
 import { getProjectContextLabel, hasPartnerContext } from "../../../lib/i18n";
 import { getProjectBySlug } from "../../../lib/portfolio-repository";
@@ -131,12 +132,18 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             )}
           </header>
 
-          <div className={`project-detail__hero project-card--${project.visual}`}>
+          <div className="project-detail__hero">
             {project.coverImageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={project.coverImageUrl} alt={project.title} className="project-cover-img" />
             ) : (
-              <div className="project-card__art" aria-hidden="true"><i /><i /><i /><i /></div>
+              <ProjectPlaceholderCover
+                title={project.title}
+                category={project.category}
+                year={project.year}
+                slug={project.slug}
+                variant="detail"
+              />
             )}
           </div>
 

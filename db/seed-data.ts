@@ -9,14 +9,14 @@ export const defaultSiteProfile = {
   heroHeadline: "I turn ideas into",
   heroHighlight: "interactive digital experiences.",
   heroDescription:
-    "Mahasiswa Informatika yang memadukan game development, UI/UX design, AI-assisted workflows, dan frontend development untuk membangun produk digital yang interaktif dan fungsional.",
+    "Mahasiswa S1 Informatika Unjani (Semester 7) & lulusan SMKN 1 Cimahi 2023 yang memadukan UI/UX design, frontend development, game development, dan workflow berbantuan AI untuk membangun produk digital nyata.",
   aboutText:
-    "Saya adalah mahasiswa Informatika yang senang mengubah ide menjadi produk interaktif melalui game development, desain visual, frontend technology, dan workflow berbantuan AI. Saya terus mempelajari teknologi baru dan menerapkannya melalui proyek nyata.",
+    "Saya lulusan SMKN 1 Cimahi (2023) yang pernah menjalani PKL 4 bulan di PT. Infinys sebagai UI/UX Designer untuk mendesain ulang keseluruhan website perusahaan. Saat ini saya menempuh S1 Informatika semester 7 di Universitas Jenderal Achmad Yani (Unjani) dan telah menyelesaikan KP 2 bulan di PT. Ranata Air Network untuk membangun sistem operasional & manajemen karyawan, di samping berbagai proyek mata kuliah, pribadi, dan freelance.",
   locationLabel: "Indonesia / GMT+7",
   statuses: [
-    "Informatics Student",
+    "Informatics Student · Unjani",
+    "SMKN 1 Cimahi '23",
     "Based in Indonesia",
-    "Open for Internship",
     "Open for Freelance",
     "Open for Collaboration",
   ],

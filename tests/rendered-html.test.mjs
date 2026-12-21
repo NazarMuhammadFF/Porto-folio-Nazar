@@ -45,12 +45,12 @@ test("server-renders the portfolio home page with expected metadata and content"
     /<title>Nazar Muhammad Fikri Fadillah \| Game Developer &amp; Digital Creator<\/title>/i,
   );
   assert.match(html, /Hello, I&#x27;m Nazar\.|Hello, I'm Nazar\./i);
-  assert.match(html, /Farm Beware/);
+  assert.match(html, /Ranata HR/);
   assert.match(html, /Game Development/);
   assert.match(html, /2026/);
   assert.match(html, /2025/);
-  assert.match(html, /2024/);
-  assert.match(html, /UI\/UX &amp; Product Design Intern/);
+  assert.match(html, /2023/);
+  assert.match(html, /PT\. Ranata Air Network/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
 });
 
@@ -76,10 +76,10 @@ test("ignores forged preview cookie for anonymous visitors on home page", async 
 });
 
 test("server-renders project detail page and returns 404 for unknown slug", async () => {
-  const okResponse = await render("/projects/farm-beware");
+  const okResponse = await render("/projects/ranata-hr");
   assert.equal(okResponse.status, 200);
   const html = await okResponse.text();
-  assert.match(html, /<title>Farm Beware \| Nazar Portfolio<\/title>/i);
+  assert.match(html, /<title>Ranata HR \| Nazar Portfolio<\/title>/i);
   assert.match(html, /Proyek Lainnya/);
   assert.match(html, /href="\/#skills"/);
   assert.match(html, /href="\/#projects"/);

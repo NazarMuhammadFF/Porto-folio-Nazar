@@ -145,22 +145,68 @@ export function sanitizeMediaKey(segments: string[]): string | null {
   return joined;
 }
 
+function extractErrorText(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current instanceof Error; depth += 1) {
+    parts.push(current.message);
+    current = (current as { cause?: unknown }).cause;
+  }
+  return parts.join(" | ");
+}
+
 export function d1ErrorResponse(error: unknown) {
-  const message = error instanceof Error ? error.message : "Unexpected database error";
-  if (message.includes("UNIQUE constraint failed: projects.slug")) {
-    return Response.json({ error: "Slug proyek sudah digunakan." }, { status: 409 });
+  const detail = extractErrorText(error);
+  const lower = detail.toLowerCase();
+
+  if (lower.includes("unique constraint failed: projects.slug")) {
+    return Response.json(
+      { error: "Slug proyek sudah digunakan. Gunakan judul atau slug lain." },
+      { status: 409 },
+    );
   }
-  if (message.includes("unavailable")) {
-    return Response.json({ error: message }, { status: 503 });
-  }
-  if (message.includes("no such table")) {
+  if (lower.includes("no such table") && lower.includes("admin_settings")) {
     return Response.json(
       {
         error:
-          "Tabel D1 belum dibuat. Jalankan migrasi drizzle/0000_wakeful_jackal.sql dan drizzle/seed.sql terlebih dahulu.",
+          "Fitur ganti password belum siap karena database belum diperbarui. Jalankan migrasi database terbaru terlebih dahulu, lalu coba lagi.",
       },
       { status: 503 },
     );
   }
-  return Response.json({ error: message }, { status: 500 });
+  if (lower.includes("no such table")) {
+    return Response.json(
+      {
+        error:
+          "Database belum siap karena tabel belum lengkap. Jalankan migrasi database terbaru terlebih dahulu, lalu coba lagi.",
+      },
+      { status: 503 },
+    );
+  }
+  if (lower.includes("no such column")) {
+    return Response.json(
+      {
+        error:
+          "Struktur database perlu diperbarui dengan migrasi terbaru sebelum perubahan ini bisa disimpan.",
+      },
+      { status: 503 },
+    );
+  }
+  if (lower.includes("unavailable")) {
+    return Response.json(
+      {
+        error:
+          "Database sedang tidak tersedia. Pastikan koneksi Cloudflare D1 sudah aktif, lalu coba lagi.",
+      },
+      { status: 503 },
+    );
+  }
+
+  return Response.json(
+    {
+      error:
+        "Terjadi kendala saat menyimpan data ke database. Silakan coba lagi beberapa saat.",
+    },
+    { status: 500 },
+  );
 }

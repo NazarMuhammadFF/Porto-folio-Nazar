@@ -1,5 +1,5 @@
 -- Idempotent initial seed for nazar-portfolio Cloudflare D1
--- Derived from data/portfolio.ts and current hero/about/contact copy.
+-- Derived from data/portfolio.ts and Nazar's real experience/projects.
 
 INSERT OR IGNORE INTO `site_profile` (
   `id`, `display_name`, `full_name`, `hero_greeting`, `hero_headline`,
@@ -13,10 +13,10 @@ INSERT OR IGNORE INTO `site_profile` (
   'Hello, I''m Nazar.',
   'I turn ideas into',
   'interactive digital experiences.',
-  'Mahasiswa Informatika yang memadukan game development, UI/UX design, AI-assisted workflows, dan frontend development untuk membangun produk digital yang interaktif dan fungsional.',
-  'Saya adalah mahasiswa Informatika yang senang mengubah ide menjadi produk interaktif melalui game development, desain visual, frontend technology, dan workflow berbantuan AI. Saya terus mempelajari teknologi baru dan menerapkannya melalui proyek nyata.',
+  'Mahasiswa S1 Informatika Unjani (Semester 7) & lulusan SMKN 1 Cimahi 2023 yang memadukan UI/UX design, frontend development, game development, dan workflow berbantuan AI untuk membangun produk digital nyata.',
+  'Saya lulusan SMKN 1 Cimahi (2023) yang pernah menjalani PKL 4 bulan di PT. Infinys sebagai UI/UX Designer untuk mendesain ulang keseluruhan website perusahaan. Saat ini saya menempuh S1 Informatika semester 7 di Universitas Jenderal Achmad Yani (Unjani) dan telah menyelesaikan KP 2 bulan di PT. Ranata Air Network untuk membangun sistem operasional & manajemen karyawan, di samping berbagai proyek mata kuliah, pribadi, dan freelance.',
   'Indonesia / GMT+7',
-  '["Informatics Student","Based in Indonesia","Open for Internship","Open for Freelance","Open for Collaboration"]',
+  '["Informatics Student · Unjani","SMKN 1 Cimahi ''23","Based in Indonesia","Open for Freelance","Open for Collaboration"]',
   'nmuhammadfikrifadillah@gmail.com',
   '+62 858-7710-1785',
   'https://wa.me/6285877101785',
@@ -34,21 +34,21 @@ INSERT OR IGNORE INTO `projects` (
   `gallery_json`, `featured`, `status`, `sort_order`
 ) VALUES
   (
-    'farm-beware',
-    'Farm Beware',
-    'Game',
-    'A systems-driven farming game prototype where planning and survival share the same field.',
+    'ranata-hr',
+    'Ranata HR',
+    'Frontend',
+    'Sistem operasional internal PT. Ranata Air Network yang mencakup absensi hingga manajemen data seluruh karyawan, dibangun bersama tim saat Kerja Praktik.',
     '2026',
-    '["Game Design","JavaScript","Canvas"]',
+    '["Next.js","TypeScript","Operational System","UI/UX"]',
     '',
-    '',
+    'https://ranata-hr-demo.vercel.app/login',
     NULL,
-    'terrain',
-    '',
-    '',
-    '',
-    'independent',
-    '',
+    'interface',
+    'Fullstack & UI/UX (Tim KP)',
+    'Proses absensi dan manajemen data karyawan masih membutuhkan alur digital terpadu yang mudah dipakai untuk operasional harian.',
+    'Membangun aplikasi web operasional terintegrasi dari modul absensi hingga pengelolaan data seluruh karyawan selama KP 2 bulan.',
+    'internship',
+    'PT. Ranata Air Network',
     '',
     '[]',
     1,
@@ -56,21 +56,21 @@ INSERT OR IGNORE INTO `projects` (
     0
   ),
   (
-    'ranata-hr-experience',
-    'Ranata HR Experience',
-    'UI/UX',
-    'A clearer operational experience for attendance, employee records, and everyday HR workflows.',
+    'semestakos',
+    'SemestaKos',
+    'AI',
+    'Platform SaaS dan bot manajemen kos untuk membantu pengelolaan hunian, kamar, dan alur administrasi secara otomatis.',
     '2026',
-    '["Figma","UX Research","Design System"]',
+    '["SaaS","Bot Automation","Web App","AI Workflow"]',
     '',
-    '',
+    'https://kosan.swj.my.id/',
     NULL,
-    'wireframe',
+    'network',
+    'Solo Developer',
+    'Pengelolaan data unit, kamar, dan administrasi kos sering tersebar dan memakan waktu jika dilakukan manual.',
+    'Merancang aplikasi SaaS manajemen kos terintegrasi bot otomatisasi agar pencatatan dan alur kerja lebih ringkas.',
+    'independent',
     '',
-    '',
-    '',
-    'internship',
-    'Ranata',
     '',
     '[]',
     0,
@@ -78,21 +78,21 @@ INSERT OR IGNORE INTO `projects` (
     1
   ),
   (
-    'context-workbench',
-    'Context Workbench',
-    'AI',
-    'An AI-assisted application concept for turning scattered context into actionable product work.',
+    'menuflip',
+    'MenuFlip',
+    'Frontend',
+    'Platform SaaS buku menu digital interaktif berbasis PDF flipbook untuk restoran dan kafe (proyek pribadi yang masih aktif dikembangkan).',
     '2026',
-    '["AI API","Prompt Design","TypeScript"]',
+    '["Next.js","React","SaaS","PDF Flipbook"]',
     '',
-    '',
+    'https://manageresto-seven.vercel.app/',
     NULL,
-    'network',
+    'interface',
+    'Solo Developer',
+    'Restoran dan kafe membutuhkan menu digital yang tetap nyaman dibuka layaknya buku menu fisik tanpa ribet.',
+    'Mengembangkan platform SaaS menu digital berbasis flipbook PDF yang responsif dan sedang terus disempurnakan.',
+    'independent',
     '',
-    '',
-    '',
-    'collaboration',
-    'Tim Kolaborasi',
     '',
     '[]',
     0,
@@ -100,26 +100,92 @@ INSERT OR IGNORE INTO `projects` (
     2
   ),
   (
-    'interactive-portfolio',
-    'Interactive Portfolio',
+    'grahita-the-burden-of-empathy',
+    'Grahita: The Burden of Empathy',
+    'Game',
+    'Website profil game dan storybook interaktif bernuansa surealis dari bentuk geometris dan organik — dibuat sebagai tugas besar mata kuliah.',
+    '2025',
+    '["Web Design","Interactive Storybook","Game Profile","Frontend"]',
+    '',
+    'https://grahita-v1.vercel.app/',
+    NULL,
+    'terrain',
+    'Web Developer & Visual Designer',
+    'Menyajikan konsep game bernuansa surealis ke dalam pengalaman web profil yang terasa hidup dan bercerita.',
+    'Membangun web storybook interaktif berbasis komposisi bentuk geometris dan organik untuk tugas besar mata kuliah.',
+    'collaboration',
+    'Tugas Besar Unjani',
+    '',
+    '[]',
+    0,
+    'published',
+    3
+  ),
+  (
+    'kopi-rona',
+    'Kopi Rona',
     'Frontend',
-    'A responsive personal website built as an editorial record of projects, decisions, and growth.',
-    '2026',
-    '["Next.js","React","Motion"]',
+    'Website profil coffee shop yang menonjolkan suasana ruang kerja nyaman, katalog menu kopi dan pastry, serta pengalaman visual yang hangat.',
+    '2025',
+    '["React","Next.js","Responsive UI","Tailwind CSS"]',
     '',
-    '',
+    'https://coffe-shop-rona.vercel.app/',
     NULL,
     'interface',
-    '',
-    '',
-    '',
+    'Frontend Developer & Designer',
+    'Menghadirkan identitas coffee shop yang ramah untuk bekerja dan bersantai secara digital dan responsif.',
+    'Merancang serta membangun halaman web profil Kopi Rona lengkap dengan sorotan menu, suasana, dan navigasi ringan.',
     'independent',
     '',
     '',
     '[]',
     0,
     'published',
-    3
+    4
+  ),
+  (
+    'cloudkilat-web-redesign',
+    'CloudKilat Web Redesign',
+    'UI/UX',
+    'Prototype hasil redesign menyeluruh website PT. Infinys (CloudKilat) yang dikerjakan selama PKL 4 bulan sebagai UI/UX Designer di tahun terakhir SMK.',
+    '2023',
+    '["Figma","UI/UX Design","Web Redesign","Interactive Prototype"]',
+    '',
+    'https://www.figma.com/proto/bke7oz9nU7QsYvLGOjsgCC/CLoud-kilat?node-id=1320-7173&starting-point-node-id=1320%3A7173',
+    NULL,
+    'wireframe',
+    'UI/UX Designer Intern',
+    'Tampilan website lama perlu diperbarui menyeluruh agar informasi layanan cloud lebih mudah dipahami dan konsisten.',
+    'Mendesain ulang keseluruhan struktur halaman, komponen UI, dan prototype interaktif di Figma selama PKL 4 bulan.',
+    'internship',
+    'PT. Infinys',
+    '',
+    '[]',
+    0,
+    'published',
+    5
+  ),
+  (
+    'retro-handheld-console-ui',
+    'Retro Handheld Console UI',
+    'UI/UX',
+    'Prototype interaktif antarmuka konsol game retro (Game Boy) yang dibuat di Figma sebagai proyek mandiri dan eksplorasi desain di masa SMK.',
+    '2022',
+    '["Figma","Retro UI","Interactive Prototype","Game UI"]',
+    '',
+    'https://www.figma.com/proto/gejryIxY2WUTEIpNEZlWMb/Game-Boy-Design?node-id=2-40&starting-point-node-id=7%3A3964',
+    NULL,
+    'wireframe',
+    'UI Designer',
+    'Melatih detail visual, tata letak tombol, dan interaksi prototipe bertema perangkat klasik di Figma.',
+    'Membuat prototype konsol game retro interaktif lengkap sebagai proyek latihan mandiri di masa SMK.',
+    'independent',
+    '',
+    '',
+    '[]',
+    0,
+    'published',
+    6
   );
 
 INSERT INTO `skills` (`number`, `title`, `description`, `technologies_json`, `accent`, `sort_order`)
@@ -150,12 +216,14 @@ WHERE NOT EXISTS (SELECT 1 FROM `tools`);
 
 INSERT INTO `timeline_items` (`year`, `kind`, `title`, `organization`, `description`, `preview_image_url`, `link_url`, `sort_order`)
 SELECT * FROM (
-  SELECT '2026' AS year, 'experience' AS kind, 'UI/UX & Product Design Intern' AS title, 'Ranata' AS organization, 'Merancang alur kerja HR, sistem komponen Figma, dan prototipe interaktif untuk kebutuhan operasional.' AS description, NULL AS preview_image_url, '' AS link_url, 0 AS sort_order
+  SELECT '2026' AS year, 'experience' AS kind, 'Kerja Praktik (KP) — Sistem Operasional & HR' AS title, 'PT. Ranata Air Network' AS organization, 'Menjalani KP selama 2 bulan di semester 6 bersama rekan untuk membangun sistem operasional perusahaan, mulai dari absensi hingga manajemen seluruh karyawan.' AS description, NULL AS preview_image_url, 'https://ranata-hr-demo.vercel.app/login' AS link_url, 0 AS sort_order
   UNION ALL
-  SELECT '2025', 'achievement', 'Proyek Game & Aplikasi Interaktif (Contoh)', 'Kegiatan Kampus / Tim', 'Mengembangkan purwarupa game dan aplikasi berbasis web dengan fokus pengalaman pengguna.', NULL, '', 1
+  SELECT '2025', 'achievement', 'Proyek Web, Game Profile & Freelance', 'Unjani & Proyek Mandiri', 'Aktif mengerjakan tugas besar mata kuliah, proyek pribadi, dan freelance — termasuk Kopi Rona, Grahita, MenuFlip, serta SemestaKos.', NULL, '', 1
   UNION ALL
-  SELECT '2025', 'certification', 'Sertifikasi AI & Frontend Development (Contoh)', 'Platform Belajar', 'Menyelesaikan pembelajaran React, TypeScript, dan integrasi AI API untuk produk digital.', NULL, '', 2
+  SELECT '2023', 'education', 'S1 Informatika (Semester 7)', 'Universitas Jenderal Achmad Yani (Unjani)', 'Melanjutkan studi S1 Informatika di Unjani setelah lulus SMK, dengan fokus pengembangan web, UI/UX, game, dan alur kerja berbantuan AI.', NULL, '', 2
   UNION ALL
-  SELECT '2024', 'education', 'Mahasiswa S1 Informatika', 'Perguruan Tinggi', 'Memulai perjalanan rekayasa perangkat lunak, game development, desain antarmuka, dan teknologi web.', NULL, '', 3
+  SELECT '2023', 'experience', 'PKL — UI & UX Designer', 'PT. Infinys', 'Menjalani PKL selama 4 bulan di tahun terakhir SMK dengan tanggung jawab mendesain ulang keseluruhan website perusahaan (CloudKilat).', NULL, 'https://www.figma.com/proto/bke7oz9nU7QsYvLGOjsgCC/CLoud-kilat?node-id=1320-7173&starting-point-node-id=1320%3A7173', 3
+  UNION ALL
+  SELECT '2020', 'education', 'SMKN 1 Cimahi (Lulus 2023)', 'SMKN 1 Cimahi', 'Menempuh pendidikan selama 3 tahun hingga lulus pada 2023, sembari mengerjakan berbagai proyek dan prototype mandiri sebagai latihan.', NULL, '', 4
 ) AS seed_timeline
 WHERE NOT EXISTS (SELECT 1 FROM `timeline_items`);

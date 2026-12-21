@@ -456,42 +456,8 @@ section {
   object-position: top center;
   display: block;
   opacity: 0;
-  transform: scale(1.06);
-  clip-path: circle(0% at 50% 50%);
-  transition:
-    clip-path 560ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 380ms ease,
-    transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.portrait__frame.is-hovered .portrait__photo,
-.portrait__frame:focus-visible .portrait__photo {
-  opacity: 1;
-  transform: scale(1);
-  clip-path: circle(85% at 50% 50%);
-}
-
-.portrait__monogram {
-  position: relative;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  color: var(--text);
-  font-family: var(--font-display), sans-serif;
-  font-size: 12rem;
-  font-weight: 700;
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
-}
-
-.portrait__frame.is-hovered .portrait__monogram,
-.portrait__frame:focus-visible .portrait__monogram {
-  transform: scale(1.06);
-}
-
-.portrait__frame.has-photo.is-hovered .portrait__monogram,
-.portrait__frame.has-photo:focus-visible .portrait__monogram {
-  opacity: 0;
-  transform: scale(0.88);
+  pointer-events: none;
+  transition: opacity 420ms ease;
 }
 
 .pixel-canvas {
@@ -510,7 +476,8 @@ section {
 
 .portrait__frame.has-photo .portrait__pixels {
   z-index: 4;
-  opacity: 0.55;
+  mix-blend-mode: normal;
+  opacity: 1;
 }
 
 :root[data-theme="light"] .portrait__pixels {
@@ -519,13 +486,15 @@ section {
 }
 
 :root[data-theme="light"] .portrait__frame.has-photo .portrait__pixels {
-  opacity: 0.38;
+  mix-blend-mode: normal;
+  opacity: 1;
 }
 
 .portrait__caption {
   position: relative;
   z-index: 3;
   display: flex;
+  flex-shrink: 0;
   padding: 18px;
   justify-content: space-between;
   border-top: 1px solid var(--line);
@@ -540,7 +509,7 @@ section {
 
 .tool-chip {
   position: absolute;
-  z-index: 2;
+  z-index: 6;
   padding: 8px 11px;
   border: 1px solid var(--line-strong);
   border-radius: 4px;

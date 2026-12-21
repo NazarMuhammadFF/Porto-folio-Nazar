@@ -59,10 +59,13 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
       .all()
       .map((row) => ({ ...row }));
     assert.deepEqual(seededContexts, [
-      { slug: "farm-beware", project_context: "independent", partner_name: "", partner_url: "" },
-      { slug: "ranata-hr-experience", project_context: "internship", partner_name: "Ranata", partner_url: "" },
-      { slug: "context-workbench", project_context: "collaboration", partner_name: "Tim Kolaborasi", partner_url: "" },
-      { slug: "interactive-portfolio", project_context: "independent", partner_name: "", partner_url: "" },
+      { slug: "ranata-hr", project_context: "internship", partner_name: "PT. Ranata Air Network", partner_url: "" },
+      { slug: "semestakos", project_context: "independent", partner_name: "", partner_url: "" },
+      { slug: "menuflip", project_context: "independent", partner_name: "", partner_url: "" },
+      { slug: "grahita-the-burden-of-empathy", project_context: "collaboration", partner_name: "Tugas Besar Unjani", partner_url: "" },
+      { slug: "kopi-rona", project_context: "independent", partner_name: "", partner_url: "" },
+      { slug: "cloudkilat-web-redesign", project_context: "internship", partner_name: "PT. Infinys", partner_url: "" },
+      { slug: "retro-handheld-console-ui", project_context: "independent", partner_name: "", partner_url: "" },
     ]);
 
     const tables = db
@@ -82,9 +85,9 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
     ]);
 
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM site_profile").get().c, 1);
-    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM projects").get().c, 4);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM projects").get().c, 7);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM skills").get().c, 4);
-    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM timeline_items").get().c, 4);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM timeline_items").get().c, 5);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM tools").get().c, 5);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM messages").get().c, 0);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM analytics_events").get().c, 0);

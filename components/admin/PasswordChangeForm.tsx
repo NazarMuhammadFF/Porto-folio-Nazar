@@ -104,12 +104,12 @@ export function PasswordChangeForm({ initialSource }: PasswordChangeFormProps) {
           <p className="eyebrow">Security</p>
           <h2>Keamanan &amp; Password Admin</h2>
           <p className="admin-shell__meta">
-            Ubah password untuk login ke dashboard admin. Disimpan sebagai hash PBKDF2-SHA256 di tabel terpisah <code>admin_settings</code>.
+            Ubah password untuk masuk ke dashboard admin. Password baru disimpan dalam bentuk terenkripsi (hash aman).
           </p>
         </div>
         <span className={`admin-pill ${source === "d1" ? "is-live" : ""}`}>
           <ShieldCheck size={13} aria-hidden="true" />
-          {source === "d1" ? "Sumber: Cloudflare D1" : "Sumber: Environment"}
+          {source === "d1" ? "Aktif: Database" : "Aktif: Default Server"}
         </span>
       </div>
 
@@ -128,8 +128,8 @@ export function PasswordChangeForm({ initialSource }: PasswordChangeFormProps) {
             <h3>Ganti Password Login</h3>
             <p>
               {source === "d1"
-                ? "Password aktif saat ini tersimpan aman di Cloudflare D1."
-                : "Saat ini memakai secret environment (.dev.vars / wrangler secret). Setelah diganti, password baru akan disimpan di Cloudflare D1."}
+                ? "Password kustom Anda saat ini sudah aktif dan tersimpan aman di database."
+                : "Saat ini masih memakai password awal dari pengaturan server. Setelah diganti, password baru akan tersimpan aman di database."}
             </p>
           </div>
         </div>

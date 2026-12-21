@@ -21,6 +21,7 @@ import type { PortfolioProject, SiteProfileData } from "../../lib/portfolio-repo
 import type { Project, TimelineItem, TimelineItemKind } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
+import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
 import { usePreferences } from "../providers/PreferencesProvider";
 
 const defaultStatuses = [
@@ -348,8 +349,13 @@ export function AboutSection({
                   </div>
                 </div>
               ) : hovered.kind === "project" && hovered.visual ? (
-                <div className={`timeline-preview__media project-card--${hovered.visual}`}>
-                  <div className="project-card__art"><i /><i /><i /><i /></div>
+                <div className="timeline-preview__media">
+                  <ProjectPlaceholderCover
+                    title={hovered.title}
+                    category={hovered.subtitle || hovered.visual}
+                    year={hovered.year}
+                    variant="compact"
+                  />
                   <div className="timeline-preview__caption">
                     <span className="timeline-preview__eyebrow">
                       {getTimelineKindLabel(hovered.kind, locale)} · {hovered.year}
