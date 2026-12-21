@@ -7,6 +7,7 @@ import {
   BarChart3,
   Eye,
   FolderKanban,
+  History,
   Inbox,
   LayoutDashboard,
   UserRound,
@@ -17,6 +18,7 @@ import { LogoutButton } from "./LogoutButton";
 const navItems = [
   { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
   { href: "/admin/projects", label: "Proyek", icon: FolderKanban },
+  { href: "/admin/timeline", label: "Timeline", icon: History },
   { href: "/admin/profile", label: "Profil & Kontak", icon: UserRound },
   { href: "/admin/skills", label: "Skills & Tools", icon: Wrench },
   { href: "/admin/inbox", label: "Inbox", icon: Inbox },

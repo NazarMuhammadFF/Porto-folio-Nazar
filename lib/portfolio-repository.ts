@@ -1,14 +1,18 @@
 import { asc, eq } from "drizzle-orm";
 import { getOptionalDb } from "../db";
 import * as schema from "../db/schema";
-import { defaultProjectSeeds, defaultSiteProfile, defaultSkillSeeds, defaultToolSeeds } from "../db/seed-data";
-import type { Project, ProjectCategory, Skill } from "../types/portfolio";
+import { defaultProjectSeeds, defaultSiteProfile, defaultSkillSeeds, defaultTimelineSeeds, defaultToolSeeds } from "../db/seed-data";
+import type { HomeSectionId, Project, ProjectCategory, ProjectContext, Skill, TimelineItem } from "../types/portfolio";
+import { sanitizeProjectContext, sanitizeSectionOrder, sanitizeTimelineKind } from "./admin-validation";
 
 export type PortfolioProject = Project & {
   coverImageUrl: string | null;
   caseStudyRole: string;
   caseStudyChallenge: string;
   caseStudySolution: string;
+  projectContext: ProjectContext;
+  partnerName: string;
+  partnerUrl: string;
   gallery: string[];
   status: "draft" | "published";
   sortOrder: number;
@@ -24,6 +28,7 @@ export type SiteProfileData = {
   aboutText: string;
   locationLabel: string;
   statuses: string[];
+  sectionOrder: HomeSectionId[];
   email: string;
   phone: string;
   whatsappUrl: string;
@@ -73,6 +78,9 @@ export function mapProjectRow(row: schema.ProjectRow): PortfolioProject {
     caseStudyRole: row.caseStudyRole,
     caseStudyChallenge: row.caseStudyChallenge,
     caseStudySolution: row.caseStudySolution,
+    projectContext: sanitizeProjectContext(row.projectContext),
+    partnerName: row.partnerName ?? "",
+    partnerUrl: row.partnerUrl ?? "",
     gallery: parseStringArray(row.galleryJson),
     featured: row.featured,
     status,
@@ -96,6 +104,9 @@ function getFallbackProjects(): PortfolioProject[] {
     caseStudyRole: project.caseStudyRole,
     caseStudyChallenge: project.caseStudyChallenge,
     caseStudySolution: project.caseStudySolution,
+    projectContext: sanitizeProjectContext(project.projectContext),
+    partnerName: project.partnerName,
+    partnerUrl: project.partnerUrl,
     gallery: [],
     featured: project.featured,
     status: project.status,
@@ -110,6 +121,34 @@ function getFallbackSkills(): Skill[] {
     description: skill.description,
     technologies: parseStringArray(skill.technologiesJson),
     accent: skill.accent as Skill["accent"],
+  }));
+}
+
+export function mapTimelineRow(row: schema.TimelineItemRow): TimelineItem {
+  return {
+    id: row.id,
+    year: row.year,
+    kind: sanitizeTimelineKind(row.kind),
+    title: row.title,
+    organization: row.organization ?? "",
+    description: row.description ?? "",
+    previewImageUrl: row.previewImageUrl ?? null,
+    linkUrl: row.linkUrl ?? "",
+    sortOrder: row.sortOrder,
+  };
+}
+
+function getFallbackTimelineItems(): TimelineItem[] {
+  return defaultTimelineSeeds.map((item, index) => ({
+    id: index + 1,
+    year: item.year,
+    kind: sanitizeTimelineKind(item.kind),
+    title: item.title,
+    organization: item.organization,
+    description: item.description,
+    previewImageUrl: item.previewImageUrl,
+    linkUrl: item.linkUrl,
+    sortOrder: item.sortOrder,
   }));
 }
 
@@ -137,6 +176,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
         aboutText: defaultSiteProfile.aboutText,
         locationLabel: defaultSiteProfile.locationLabel,
         statuses: [...defaultSiteProfile.statuses],
+        sectionOrder: [...defaultSiteProfile.sectionOrder],
         email: defaultSiteProfile.email,
         phone: defaultSiteProfile.phone,
         whatsappUrl: defaultSiteProfile.whatsappUrl,
@@ -148,6 +188,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
       projects: getFallbackProjects(),
       skills: getFallbackSkills(),
       toolGroups: getFallbackToolGroups(),
+      timelineItems: getFallbackTimelineItems(),
     };
   }
 
@@ -177,6 +218,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
           aboutText: profileRow.aboutText,
           locationLabel: profileRow.locationLabel,
           statuses: parseStringArray(profileRow.statusesJson),
+          sectionOrder: sanitizeSectionOrder(profileRow.sectionOrderJson),
           email: profileRow.email,
           phone: profileRow.phone,
           whatsappUrl: profileRow.whatsappUrl,
@@ -195,6 +237,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
           aboutText: defaultSiteProfile.aboutText,
           locationLabel: defaultSiteProfile.locationLabel,
           statuses: [...defaultSiteProfile.statuses],
+          sectionOrder: [...defaultSiteProfile.sectionOrder],
           email: defaultSiteProfile.email,
           phone: defaultSiteProfile.phone,
           whatsappUrl: defaultSiteProfile.whatsappUrl,
@@ -225,6 +268,12 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
               items: parseStringArray(row.itemsJson),
             }))
           : getFallbackToolGroups(),
+      timelineItems: await db
+        .select()
+        .from(schema.timelineItems)
+        .orderBy(asc(schema.timelineItems.sortOrder), asc(schema.timelineItems.id))
+        .then((rows) => (rows.length > 0 ? rows.map(mapTimelineRow) : getFallbackTimelineItems()))
+        .catch(() => getFallbackTimelineItems()),
     };
   } catch {
     return {
@@ -239,6 +288,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
         aboutText: defaultSiteProfile.aboutText,
         locationLabel: defaultSiteProfile.locationLabel,
         statuses: [...defaultSiteProfile.statuses],
+        sectionOrder: [...defaultSiteProfile.sectionOrder],
         email: defaultSiteProfile.email,
         phone: defaultSiteProfile.phone,
         whatsappUrl: defaultSiteProfile.whatsappUrl,
@@ -250,6 +300,7 @@ export async function getPortfolioData(options?: { includeDrafts?: boolean }) {
       projects: getFallbackProjects(),
       skills: getFallbackSkills(),
       toolGroups: getFallbackToolGroups(),
+      timelineItems: getFallbackTimelineItems(),
     };
   }
 }

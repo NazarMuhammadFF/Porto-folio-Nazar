@@ -1,3 +1,5 @@
+import type { ProjectContext, TimelineItemKind } from "../types/portfolio";
+
 export type Locale = "en" | "id";
 export type ThemeMode = "dark" | "light";
 
@@ -40,6 +42,8 @@ export const dictionaries = {
       role: "Role",
       status: "Status",
       year: "Year",
+      context: "Context",
+      partner: "Partner",
       viewCaseStudy: "View Case Study",
       viewRepo: "View Repository",
     },
@@ -54,6 +58,11 @@ export const dictionaries = {
       resetFilter: "Reset Filter",
       viewProject: "View Project",
       all: "All",
+      contextLabels: {
+        independent: "Independent",
+        internship: "Internship",
+        collaboration: "Collaboration",
+      },
     },
     process: {
       eyebrow: "04 / Method",
@@ -79,6 +88,15 @@ export const dictionaries = {
         "I am an Informatics student who enjoys turning ideas into interactive products through game development, visual design, frontend technology, and AI-assisted workflows.",
       moreAboutMe: "More About Me",
       currentBase: "Current base",
+      timelineTitle: "Career & Build Log",
+      timelineHint: "Hover any entry on desktop to preview what was built or achieved.",
+      timelineKinds: {
+        project: "Project",
+        experience: "Experience",
+        achievement: "Achievement",
+        certification: "Certification",
+        education: "Education",
+      },
       statuses: [
         "Informatics Student",
         "Based in Indonesia",
@@ -147,6 +165,8 @@ export const dictionaries = {
       role: "Peran",
       status: "Status",
       year: "Tahun",
+      context: "Konteks",
+      partner: "Mitra",
       viewCaseStudy: "Lihat Studi Kasus",
       viewRepo: "Lihat Repository",
     },
@@ -161,6 +181,11 @@ export const dictionaries = {
       resetFilter: "Reset Filter",
       viewProject: "Lihat Proyek",
       all: "Semua",
+      contextLabels: {
+        independent: "Mandiri",
+        internship: "Magang",
+        collaboration: "Kerjasama",
+      },
     },
     process: {
       eyebrow: "04 / Metode",
@@ -186,6 +211,15 @@ export const dictionaries = {
         "Saya adalah mahasiswa Informatika yang senang mengubah ide menjadi produk interaktif melalui game development, desain visual, frontend technology, dan workflow berbantuan AI.",
       moreAboutMe: "Hubungi Saya",
       currentBase: "Lokasi saat ini",
+      timelineTitle: "Perjalanan & Rekam Karya",
+      timelineHint: "Arahkan kursor ke item (desktop) untuk melihat preview karya atau pencapaian.",
+      timelineKinds: {
+        project: "Proyek",
+        experience: "Pengalaman",
+        achievement: "Pencapaian",
+        certification: "Sertifikasi",
+        education: "Pendidikan",
+      },
       statuses: [
         "Mahasiswa Informatika",
         "Berbasis di Indonesia",
@@ -220,4 +254,34 @@ export const dictionaries = {
 
 export function getDictionary(locale: Locale) {
   return dictionaries[locale] ?? dictionaries.en;
+}
+
+export function getProjectContextLabel(
+  context: ProjectContext | undefined,
+  locale: Locale,
+): string {
+  if (!context) return "";
+  return getDictionary(locale).projects.contextLabels[context] ?? "";
+}
+
+export function getProjectContextSearchTerms(
+  context: ProjectContext | undefined,
+): string[] {
+  if (!context) return [];
+  return [
+    context,
+    dictionaries.en.projects.contextLabels[context],
+    dictionaries.id.projects.contextLabels[context],
+  ];
+}
+
+export function hasPartnerContext(context: ProjectContext | undefined): boolean {
+  return context === "internship" || context === "collaboration";
+}
+
+export function getTimelineKindLabel(
+  kind: TimelineItemKind | "project",
+  locale: Locale,
+): string {
+  return getDictionary(locale).about.timelineKinds[kind] ?? "";
 }

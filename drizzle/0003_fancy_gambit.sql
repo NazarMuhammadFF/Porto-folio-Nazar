@@ -1,0 +1,1 @@
+ALTER TABLE `site_profile` ADD `section_order_json` text DEFAULT '[]' NOT NULL;

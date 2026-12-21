@@ -8,13 +8,14 @@ import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
 import { usePreferences } from "../providers/PreferencesProvider";
+import { getProjectContextLabel, hasPartnerContext } from "../../lib/i18n";
 
 type FeaturedProjectSectionProps = {
   project?: PortfolioProject;
 };
 
 export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const title = project?.title ?? "Farm Beware";
   const category = project?.category ?? "Game development / systems design";
   const description =
@@ -28,6 +29,12 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
   const repoUrl = project?.repositoryUrl && project.repositoryUrl !== "#" ? project.repositoryUrl : null;
   const caseStudyHref = `/projects/${project?.slug ?? "farm-beware"}`;
   const coverImageUrl = project?.coverImageUrl ?? null;
+  const contextLabel = getProjectContextLabel(project?.projectContext, locale);
+  const partnerName =
+    hasPartnerContext(project?.projectContext) && project?.partnerName
+      ? project.partnerName
+      : "";
+  const partnerUrl = partnerName && project?.partnerUrl ? project.partnerUrl : "";
 
   return (
     <section className="section featured" id="featured-project">
@@ -70,6 +77,31 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
               <div><dt>{t.featured.role}</dt><dd>{project?.caseStudyRole || "Game Developer"}</dd></div>
               <div><dt>{t.featured.status}</dt><dd>{t.featured.inDev}</dd></div>
               <div><dt>{t.featured.year}</dt><dd>{year}</dd></div>
+              {contextLabel && (
+                <div>
+                  <dt>{t.featured.context}</dt>
+                  <dd>{contextLabel}</dd>
+                </div>
+              )}
+              {partnerName && (
+                <div>
+                  <dt>{t.featured.partner}</dt>
+                  <dd>
+                    {partnerUrl ? (
+                      <a
+                        className="project-facts__link"
+                        href={partnerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {partnerName} <ArrowUpRight size={12} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      partnerName
+                    )}
+                  </dd>
+                </div>
+              )}
             </dl>
             <div className="badge-list">
               {technologies.map((item) => (

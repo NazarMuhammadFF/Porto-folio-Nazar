@@ -7,6 +7,7 @@ import {
   VALID_STATUSES,
   VALID_VISUALS,
   d1ErrorResponse,
+  sanitizeProjectContext,
   sanitizeString,
   sanitizeStringList,
   sanitizeUrl,
@@ -98,6 +99,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   if ("caseStudyRole" in body) updates.caseStudyRole = sanitizeString(body.caseStudyRole, 120);
   if ("caseStudyChallenge" in body) updates.caseStudyChallenge = sanitizeString(body.caseStudyChallenge, 2000);
   if ("caseStudySolution" in body) updates.caseStudySolution = sanitizeString(body.caseStudySolution, 2000);
+  if ("projectContext" in body) updates.projectContext = sanitizeProjectContext(body.projectContext);
+  if ("partnerName" in body) updates.partnerName = sanitizeString(body.partnerName, 120);
+  if ("partnerUrl" in body) updates.partnerUrl = sanitizeUrl(body.partnerUrl);
   if ("gallery" in body) updates.galleryJson = JSON.stringify(sanitizeStringList(body.gallery, 12));
   if ("featured" in body) updates.featured = Boolean(body.featured);
   if ("sortOrder" in body && Number.isFinite(Number(body.sortOrder))) {

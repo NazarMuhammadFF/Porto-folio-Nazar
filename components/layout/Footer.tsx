@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowUp, BriefcaseBusiness, GitBranch, Mail } from "lucide-react";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
@@ -9,6 +11,8 @@ type FooterProps = {
 };
 
 export function Footer({ profile }: FooterProps) {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const { t } = usePreferences();
   const githubUrl = profile?.githubUrl || "https://github.com/";
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
@@ -18,9 +22,9 @@ export function Footer({ profile }: FooterProps) {
   return (
     <footer className="footer">
       <div className="container footer__top">
-        <a className="wordmark" href="#home">
+        <Link className="wordmark" href={isHome ? "#home" : "/"}>
           {profile?.displayName ?? "Nazar"}<span>.</span>
-        </a>
+        </Link>
         <div className="footer__disciplines">
           <span>Game Development</span>
           <span>UI/UX Design</span>
@@ -35,7 +39,19 @@ export function Footer({ profile }: FooterProps) {
       </div>
       <div className="container footer__bottom">
         <p>© 2026 {fullName}.</p>
-        <a className="back-to-top" href="#home" aria-label={t.footer.backToTop}><ArrowUp size={17} /></a>
+        <a
+          className="back-to-top"
+          href={isHome ? "#home" : "#top"}
+          aria-label={t.footer.backToTop}
+          onClick={(event) => {
+            if (!isHome) {
+              event.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+        >
+          <ArrowUp size={17} />
+        </a>
       </div>
     </footer>
   );

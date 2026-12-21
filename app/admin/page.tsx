@@ -34,6 +34,11 @@ export default async function AdminDashboardPage() {
             <small>{publishedCount} published · {draftCount} draft</small>
           </article>
           <article className="admin-stat-card">
+            <span>Timeline Karir</span>
+            <strong>{data.timelineItems.length}</strong>
+            <small>Milestone manual</small>
+          </article>
+          <article className="admin-stat-card">
             <span>Skills</span>
             <strong>{data.skills.length}</strong>
             <small>Disiplin aktif</small>
@@ -53,10 +58,17 @@ export default async function AdminDashboardPage() {
             </div>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <Link className="admin-quick-card" href="/admin/timeline">
+            <div>
+              <strong>Timeline Karir</strong>
+              <span>Catat pengalaman, magang, pencapaian, sertifikasi & pendidikan per tahun</span>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
           <Link className="admin-quick-card" href="/admin/profile">
             <div>
-              <strong>Profil, Kontak & CV</strong>
-              <span>Edit copy hero, bio about, link sosial, dan upload CV PDF ke R2</span>
+              <strong>Profil, Kontak, CV & Urutan Section</strong>
+              <span>Edit copy hero, bio about, link sosial, CV, serta urutan section & Navbar</span>
             </div>
             <ArrowRight size={18} aria-hidden="true" />
           </Link>

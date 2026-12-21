@@ -1,4 +1,4 @@
-import type { Project, Skill } from "../types/portfolio";
+import type { Project, Skill, TimelineItem } from "../types/portfolio";
 
 export const skills: Skill[] = [
   {
@@ -44,6 +44,7 @@ export const projects: Project[] = [
     liveDemoUrl: "#",
     featured: true,
     visual: "terrain",
+    projectContext: "independent",
   },
   {
     id: 2,
@@ -57,6 +58,9 @@ export const projects: Project[] = [
     liveDemoUrl: "#",
     featured: false,
     visual: "wireframe",
+    projectContext: "internship",
+    partnerName: "Ranata",
+    partnerUrl: "",
   },
   {
     id: 3,
@@ -70,6 +74,9 @@ export const projects: Project[] = [
     liveDemoUrl: "#",
     featured: false,
     visual: "network",
+    projectContext: "collaboration",
+    partnerName: "Tim Kolaborasi",
+    partnerUrl: "",
   },
   {
     id: 4,
@@ -83,6 +90,7 @@ export const projects: Project[] = [
     liveDemoUrl: "#",
     featured: false,
     visual: "interface",
+    projectContext: "independent",
   },
 ];
 
@@ -92,4 +100,51 @@ export const toolGroups = [
   { label: "Frontend", items: ["React", "Next.js", "TypeScript", "Tailwind CSS", "shadcn/ui"] },
   { label: "Platform", items: ["Firebase", "Supabase", "GitHub", "Vercel"] },
   { label: "AI Tools", items: ["ChatGPT", "Claude", "Gemini", "DeepSeek", "Qwen", "v0", "Lovable"] },
+];
+
+export const timelineItems: TimelineItem[] = [
+  {
+    id: 1,
+    year: "2026",
+    kind: "experience",
+    title: "UI/UX & Product Design Intern",
+    organization: "Ranata",
+    description: "Merancang alur kerja HR, sistem komponen Figma, dan prototipe interaktif untuk kebutuhan operasional.",
+    previewImageUrl: null,
+    linkUrl: "",
+    sortOrder: 0,
+  },
+  {
+    id: 2,
+    year: "2025",
+    kind: "achievement",
+    title: "Proyek Game & Aplikasi Interaktif (Contoh)",
+    organization: "Kegiatan Kampus / Tim",
+    description: "Mengembangkan purwarupa game dan aplikasi berbasis web dengan fokus pengalaman pengguna.",
+    previewImageUrl: null,
+    linkUrl: "",
+    sortOrder: 1,
+  },
+  {
+    id: 3,
+    year: "2025",
+    kind: "certification",
+    title: "Sertifikasi AI & Frontend Development (Contoh)",
+    organization: "Platform Belajar",
+    description: "Menyelesaikan pembelajaran React, TypeScript, dan integrasi AI API untuk produk digital.",
+    previewImageUrl: null,
+    linkUrl: "",
+    sortOrder: 2,
+  },
+  {
+    id: 4,
+    year: "2024",
+    kind: "education",
+    title: "Mahasiswa S1 Informatika",
+    organization: "Perguruan Tinggi",
+    description: "Memulai perjalanan rekayasa perangkat lunak, game development, desain antarmuka, dan teknologi web.",
+    previewImageUrl: null,
+    linkUrl: "",
+    sortOrder: 3,
+  },
 ];

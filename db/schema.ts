@@ -18,6 +18,9 @@ export const projects = sqliteTable(
     caseStudyRole: text("case_study_role").notNull().default(""),
     caseStudyChallenge: text("case_study_challenge").notNull().default(""),
     caseStudySolution: text("case_study_solution").notNull().default(""),
+    projectContext: text("project_context").notNull().default(""),
+    partnerName: text("partner_name").notNull().default(""),
+    partnerUrl: text("partner_url").notNull().default(""),
     galleryJson: text("gallery_json").notNull().default("[]"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     status: text("status").notNull().default("published"),
@@ -45,6 +48,7 @@ export const siteProfile = sqliteTable("site_profile", {
   aboutText: text("about_text").notNull(),
   locationLabel: text("location_label").notNull(),
   statusesJson: text("statuses_json").notNull().default("[]"),
+  sectionOrderJson: text("section_order_json").notNull().default("[]"),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
   whatsappUrl: text("whatsapp_url").notNull(),
@@ -107,9 +111,34 @@ export const analyticsEvents = sqliteTable(
   ],
 );
 
+export const timelineItems = sqliteTable(
+  "timeline_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    year: text("year").notNull(),
+    kind: text("kind").notNull().default("achievement"),
+    title: text("title").notNull(),
+    organization: text("organization").notNull().default(""),
+    description: text("description").notNull().default(""),
+    previewImageUrl: text("preview_image_url"),
+    linkUrl: text("link_url").notNull().default(""),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: text("updated_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (table) => [
+    index("idx_timeline_year_sort").on(table.year, table.sortOrder),
+  ],
+);
+
 export type ProjectRow = typeof projects.$inferSelect;
 export type SiteProfileRow = typeof siteProfile.$inferSelect;
 export type SkillRow = typeof skills.$inferSelect;
 export type ToolRow = typeof tools.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type AnalyticsEventRow = typeof analyticsEvents.$inferSelect;
+export type TimelineItemRow = typeof timelineItems.$inferSelect;

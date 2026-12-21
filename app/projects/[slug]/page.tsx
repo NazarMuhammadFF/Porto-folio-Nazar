@@ -6,6 +6,7 @@ import { Navbar } from "../../../components/layout/Navbar";
 import { Footer } from "../../../components/layout/Footer";
 import { TechnologyBadge } from "../../../components/ui/TechnologyBadge";
 import { PageViewTracker } from "../../../components/analytics/PageViewTracker";
+import { getProjectContextLabel, hasPartnerContext } from "../../../lib/i18n";
 import { getProjectBySlug } from "../../../lib/portfolio-repository";
 import { isDraftPreviewActive } from "../../../lib/preview";
 
@@ -47,6 +48,12 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
   const hasLiveDemo = Boolean(project.liveDemoUrl && project.liveDemoUrl !== "#");
   const hasRepo = Boolean(project.repositoryUrl && project.repositoryUrl !== "#");
+  const contextLabel = getProjectContextLabel(project.projectContext, "id");
+  const partnerName =
+    hasPartnerContext(project.projectContext) && project.partnerName
+      ? project.partnerName
+      : "";
+  const partnerUrl = partnerName && project.partnerUrl ? project.partnerUrl : "";
 
   return (
     <>
@@ -69,6 +76,28 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               {project.category} · {project.year}
               {project.status === "draft" ? " · DRAFT" : ""}
             </p>
+            {(contextLabel || partnerName) && (
+              <div className="project-detail__context">
+                {contextLabel && <span className="project-context-pill">{contextLabel}</span>}
+                {partnerName && (
+                  <span className="project-detail__partner">
+                    Mitra:{" "}
+                    {partnerUrl ? (
+                      <a
+                        className="project-detail__partner-link"
+                        href={partnerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {partnerName} <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <strong>{partnerName}</strong>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
             <h1>{project.title}</h1>
             <p className="project-detail__lead">{project.description}</p>
             <div className="badge-list">

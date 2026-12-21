@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import type { PortfolioProject } from "../../lib/portfolio-repository";
-import type { ProjectCategory } from "../../types/portfolio";
+import { getProjectContextLabel, hasPartnerContext } from "../../lib/i18n";
+import type { ProjectCategory, ProjectContext } from "../../types/portfolio";
 
 type ProjectsManagerProps = {
   initialProjects: PortfolioProject[];
@@ -24,6 +25,9 @@ type FormState = {
   caseStudyRole: string;
   caseStudyChallenge: string;
   caseStudySolution: string;
+  projectContext: ProjectContext;
+  partnerName: string;
+  partnerUrl: string;
   gallery: string;
   visual: PortfolioProject["visual"];
   featured: boolean;
@@ -45,6 +49,9 @@ const emptyForm: FormState = {
   caseStudyRole: "",
   caseStudyChallenge: "",
   caseStudySolution: "",
+  projectContext: "",
+  partnerName: "",
+  partnerUrl: "",
   gallery: "",
   visual: "interface",
   featured: false,
@@ -67,6 +74,9 @@ function toFormState(project: PortfolioProject): FormState {
     caseStudyRole: project.caseStudyRole,
     caseStudyChallenge: project.caseStudyChallenge,
     caseStudySolution: project.caseStudySolution,
+    projectContext: project.projectContext,
+    partnerName: project.partnerName,
+    partnerUrl: project.partnerUrl,
     gallery: project.gallery.join(", "),
     visual: project.visual,
     featured: project.featured,
@@ -100,6 +110,9 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       caseStudyRole: form.caseStudyRole,
       caseStudyChallenge: form.caseStudyChallenge,
       caseStudySolution: form.caseStudySolution,
+      projectContext: form.projectContext,
+      partnerName: form.partnerName,
+      partnerUrl: form.partnerUrl,
       gallery: form.gallery,
       visual: form.visual,
       featured: form.featured,
@@ -328,6 +341,46 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               />
             </label>
             <label className="admin-field">
+              <span>Konteks Proyek (opsional)</span>
+              <select
+                className="admin-input"
+                value={form.projectContext}
+                onChange={(e) =>
+                  setForm({ ...form, projectContext: e.target.value as ProjectContext })
+                }
+              >
+                <option value="">Kosong / Tidak ditampilkan</option>
+                <option value="independent">Mandiri</option>
+                <option value="internship">Magang</option>
+                <option value="collaboration">Kerjasama</option>
+              </select>
+            </label>
+            {hasPartnerContext(form.projectContext) && (
+              <>
+                <label className="admin-field">
+                  <span>Nama Instansi / Mitra (opsional)</span>
+                  <input
+                    className="admin-input"
+                    placeholder="Contoh: PT Ranata Digital"
+                    value={form.partnerName}
+                    onChange={(e) => setForm({ ...form, partnerName: e.target.value })}
+                  />
+                </label>
+                <label className="admin-field">
+                  <span>URL Mitra (opsional)</span>
+                  <input
+                    className="admin-input"
+                    placeholder="https://contoh-mitra.com"
+                    value={form.partnerUrl}
+                    onChange={(e) => setForm({ ...form, partnerUrl: e.target.value })}
+                  />
+                  <small className="admin-field__hint">
+                    Hanya tampil sebagai tautan jika Nama Mitra juga diisi.
+                  </small>
+                </label>
+              </>
+            )}
+            <label className="admin-field">
               <span>URL Galeri (pisahkan koma)</span>
               <input
                 className="admin-input"
@@ -378,6 +431,11 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
             <div className="admin-row-card__body">
               <div className="admin-row-card__meta">
                 <span className="admin-pill">{project.category}</span>
+                {project.projectContext && (
+                  <span className="admin-pill">
+                    {getProjectContextLabel(project.projectContext, "id")}
+                  </span>
+                )}
                 <span className={`admin-pill ${project.status === "published" ? "is-live" : "is-draft"}`}>
                   {project.status}
                 </span>

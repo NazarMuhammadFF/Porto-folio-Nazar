@@ -1,4 +1,5 @@
-import { projects, skills, toolGroups } from "../data/portfolio";
+import { projects, skills, timelineItems, toolGroups } from "../data/portfolio";
+import { DEFAULT_SECTION_ORDER } from "../lib/admin-validation";
 
 export const defaultSiteProfile = {
   id: 1,
@@ -19,6 +20,7 @@ export const defaultSiteProfile = {
     "Open for Freelance",
     "Open for Collaboration",
   ],
+  sectionOrder: [...DEFAULT_SECTION_ORDER],
   email: "nmuhammadfikrifadillah@gmail.com",
   phone: "+62 858-7710-1785",
   whatsappUrl: "https://wa.me/6285877101785",
@@ -42,6 +44,9 @@ export const defaultProjectSeeds = projects.map((project, index) => ({
   caseStudyRole: "",
   caseStudyChallenge: "",
   caseStudySolution: "",
+  projectContext: project.projectContext ?? ("" as const),
+  partnerName: project.partnerName ?? "",
+  partnerUrl: project.partnerUrl ?? "",
   galleryJson: "[]",
   featured: project.featured,
   status: "published" as const,
@@ -60,5 +65,16 @@ export const defaultSkillSeeds = skills.map((skill, index) => ({
 export const defaultToolSeeds = toolGroups.map((group, index) => ({
   groupLabel: group.label,
   itemsJson: JSON.stringify(group.items),
+  sortOrder: index,
+}));
+
+export const defaultTimelineSeeds = timelineItems.map((item, index) => ({
+  year: item.year,
+  kind: item.kind,
+  title: item.title,
+  organization: item.organization,
+  description: item.description,
+  previewImageUrl: item.previewImageUrl,
+  linkUrl: item.linkUrl,
   sortOrder: index,
 }));

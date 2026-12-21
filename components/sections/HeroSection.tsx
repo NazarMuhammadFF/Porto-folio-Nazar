@@ -6,16 +6,20 @@ import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lu
 import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
+import { PixelCanvas } from "../ui/PixelCanvas";
 
 const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
+const DARK_PIXEL_COLORS = ["#f8fafc", "#e2e8f0", "#cbd5e1", "#93c5fd"];
+const LIGHT_PIXEL_COLORS = ["#3b5bfd", "#6c8cff", "#64748b", "#0f172a"];
 
 type HeroSectionProps = {
   profile?: SiteProfileData;
 };
 
 export function HeroSection({ profile }: HeroSectionProps) {
-  const { locale, t } = usePreferences();
+  const { locale, theme, t } = usePreferences();
   const [roleIndex, setRoleIndex] = useState(0);
+  const [portraitActive, setPortraitActive] = useState(false);
   const reducedMotion = useReducedMotion();
 
   const greeting = locale === "id" ? t.hero.greeting : (profile?.heroGreeting ?? t.hero.greeting);
@@ -31,6 +35,8 @@ export function HeroSection({ profile }: HeroSectionProps) {
   const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const monogram = (profile?.displayName ?? "N").charAt(0).toUpperCase();
+  const avatarUrl = profile?.avatarUrl && profile.avatarUrl !== "#" ? profile.avatarUrl : null;
+  const pixelColors = theme === "light" ? LIGHT_PIXEL_COLORS : DARK_PIXEL_COLORS;
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -106,10 +112,34 @@ export function HeroSection({ profile }: HeroSectionProps) {
           </div>
         </div>
 
-        <div className="hero__portrait" aria-label={`Profile placeholder for ${profile?.displayName ?? "Nazar"}`}>
+        <div className="hero__portrait" aria-label={`Profile card for ${profile?.displayName ?? "Nazar"}`}>
           <div className="portrait__offset" />
-          <div className="portrait__frame">
-            <div className="portrait__monogram">{monogram}</div>
+          <div
+            className={`portrait__frame ${portraitActive ? "is-hovered" : ""} ${avatarUrl ? "has-photo" : ""}`}
+            tabIndex={0}
+            onMouseEnter={() => setPortraitActive(true)}
+            onMouseLeave={() => setPortraitActive(false)}
+            onFocus={() => setPortraitActive(true)}
+            onBlur={() => setPortraitActive(false)}
+          >
+            <div className="portrait__stage">
+              <div className="portrait__monogram">{monogram}</div>
+              {avatarUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={avatarUrl}
+                  alt={profile?.fullName ?? profile?.displayName ?? "Nazar"}
+                  className="portrait__photo"
+                />
+              )}
+              <PixelCanvas
+                active={portraitActive}
+                colors={pixelColors}
+                gap={6}
+                speed={35}
+                className="portrait__pixels"
+              />
+            </div>
             <div className="portrait__caption">
               <span>{t.hero.basedIn}</span>
               <strong>{t.hero.openToBuild}</strong>

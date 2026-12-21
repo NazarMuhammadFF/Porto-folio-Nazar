@@ -30,6 +30,7 @@ INSERT OR IGNORE INTO `projects` (
   `slug`, `title`, `category`, `description`, `year`, `technologies_json`,
   `repository_url`, `live_demo_url`, `cover_image_url`, `visual`,
   `case_study_role`, `case_study_challenge`, `case_study_solution`,
+  `project_context`, `partner_name`, `partner_url`,
   `gallery_json`, `featured`, `status`, `sort_order`
 ) VALUES
   (
@@ -44,6 +45,9 @@ INSERT OR IGNORE INTO `projects` (
     NULL,
     'terrain',
     '',
+    '',
+    '',
+    'independent',
     '',
     '',
     '[]',
@@ -65,6 +69,9 @@ INSERT OR IGNORE INTO `projects` (
     '',
     '',
     '',
+    'internship',
+    'Ranata',
+    '',
     '[]',
     0,
     'published',
@@ -84,6 +91,9 @@ INSERT OR IGNORE INTO `projects` (
     '',
     '',
     '',
+    'collaboration',
+    'Tim Kolaborasi',
+    '',
     '[]',
     0,
     'published',
@@ -101,6 +111,9 @@ INSERT OR IGNORE INTO `projects` (
     NULL,
     'interface',
     '',
+    '',
+    '',
+    'independent',
     '',
     '',
     '[]',
@@ -134,3 +147,15 @@ SELECT * FROM (
   SELECT 'AI Tools', '["ChatGPT","Claude","Gemini","DeepSeek","Qwen","v0","Lovable"]', 4
 ) AS seed_tools
 WHERE NOT EXISTS (SELECT 1 FROM `tools`);
+
+INSERT INTO `timeline_items` (`year`, `kind`, `title`, `organization`, `description`, `preview_image_url`, `link_url`, `sort_order`)
+SELECT * FROM (
+  SELECT '2026' AS year, 'experience' AS kind, 'UI/UX & Product Design Intern' AS title, 'Ranata' AS organization, 'Merancang alur kerja HR, sistem komponen Figma, dan prototipe interaktif untuk kebutuhan operasional.' AS description, NULL AS preview_image_url, '' AS link_url, 0 AS sort_order
+  UNION ALL
+  SELECT '2025', 'achievement', 'Proyek Game & Aplikasi Interaktif (Contoh)', 'Kegiatan Kampus / Tim', 'Mengembangkan purwarupa game dan aplikasi berbasis web dengan fokus pengalaman pengguna.', NULL, '', 1
+  UNION ALL
+  SELECT '2025', 'certification', 'Sertifikasi AI & Frontend Development (Contoh)', 'Platform Belajar', 'Menyelesaikan pembelajaran React, TypeScript, dan integrasi AI API untuk produk digital.', NULL, '', 2
+  UNION ALL
+  SELECT '2024', 'education', 'Mahasiswa S1 Informatika', 'Perguruan Tinggi', 'Memulai perjalanan rekayasa perangkat lunak, game development, desain antarmuka, dan teknologi web.', NULL, '', 3
+) AS seed_timeline
+WHERE NOT EXISTS (SELECT 1 FROM `timeline_items`);

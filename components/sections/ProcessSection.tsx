@@ -1,14 +1,27 @@
 "use client";
 
-import { Blocks, CheckCircle2, Compass, PencilRuler, Search, Wrench } from "lucide-react";
+import { useRef, type MouseEvent } from "react";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { usePreferences } from "../providers/PreferencesProvider";
-
-const stepIcons = [Search, Compass, PencilRuler, Blocks, CheckCircle2, Wrench];
+import { MethodIllustration } from "./MethodIllustrations";
 
 export function ProcessSection() {
   const { t } = usePreferences();
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  function handleMouseMove(event: MouseEvent<HTMLDivElement>) {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const cards = grid.querySelectorAll<HTMLElement>(".process-step");
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      card.style.setProperty("--mouse-x", `${x}px`);
+      card.style.setProperty("--mouse-y", `${y}px`);
+    }
+  }
 
   return (
     <section className="section process" id="process">
@@ -16,23 +29,31 @@ export function ProcessSection() {
         <Reveal>
           <SectionHeading eyebrow={t.process.eyebrow} title={t.process.title} />
         </Reveal>
-        <div className="process__line" aria-hidden="true" />
-        <div className="process__grid">
-          {t.process.steps.map((step, index) => {
-            const Icon = stepIcons[index % stepIcons.length];
-            return (
-              <Reveal key={`${index}-${step.title}`} delay={index * 0.07}>
-                <article className="process-step">
-                  <div className="process-step__index">
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <Icon size={20} />
+        <div
+          ref={gridRef}
+          className="process__grid"
+          onMouseMove={handleMouseMove}
+        >
+          {t.process.steps.map((step, index) => (
+            <Reveal
+              key={`${index}-${step.title}`}
+              className="process__item"
+              delay={index * 0.06}
+            >
+              <article className="process-step">
+                <div className="process-step__inner">
+                  <MethodIllustration index={index} />
+                  <div className="process-step__body">
+                    <span className="process-step__num">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h3>{step.title}</h3>
+                    <p>{step.description}</p>
                   </div>
-                  <h3>{step.title}</h3>
-                  <p>{step.description}</p>
-                </article>
-              </Reveal>
-            );
-          })}
+                </div>
+              </article>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

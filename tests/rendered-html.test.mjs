@@ -47,11 +47,15 @@ test("server-renders the portfolio home page with expected metadata and content"
   assert.match(html, /Hello, I&#x27;m Nazar\.|Hello, I'm Nazar\./i);
   assert.match(html, /Farm Beware/);
   assert.match(html, /Game Development/);
+  assert.match(html, /2026/);
+  assert.match(html, /2025/);
+  assert.match(html, /2024/);
+  assert.match(html, /UI\/UX &amp; Product Design Intern/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
 });
 
 test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
-  for (const route of ["/admin", "/admin/projects", "/admin/profile", "/admin/skills", "/admin/inbox", "/admin/preview", "/admin/analytics"]) {
+  for (const route of ["/admin", "/admin/projects", "/admin/timeline", "/admin/profile", "/admin/skills", "/admin/inbox", "/admin/preview", "/admin/analytics"]) {
     const adminResponse = await render(route);
     assert.ok(adminResponse.status === 307 || adminResponse.status === 302 || adminResponse.status === 303);
     const location = adminResponse.headers.get("location") ?? "";
@@ -77,6 +81,9 @@ test("server-renders project detail page and returns 404 for unknown slug", asyn
   const html = await okResponse.text();
   assert.match(html, /<title>Farm Beware \| Nazar Portfolio<\/title>/i);
   assert.match(html, /Proyek Lainnya/);
+  assert.match(html, /href="\/#skills"/);
+  assert.match(html, /href="\/#projects"/);
+  assert.doesNotMatch(html, /href="#home"|href="#skills"|href="#projects"/);
 
   const notFoundResponse = await render("/projects/nonexistent-slug-xyz");
   assert.equal(notFoundResponse.status, 404);

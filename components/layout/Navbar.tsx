@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Globe, Menu, Moon, Sun, X } from "lucide-react";
+import { NAV_SECTION_IDS, sanitizeSectionOrder } from "../../lib/admin-validation";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
+import type { HomeSectionId } from "../../types/portfolio";
 import { usePreferences } from "../providers/PreferencesProvider";
 
 type NavbarProps = {
@@ -10,10 +14,20 @@ type NavbarProps = {
 };
 
 export function Navbar({ profile }: NavbarProps) {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
   const { locale, theme, t, toggleLocale, toggleTheme } = usePreferences();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [active, setActive] = useState("home");
+
+  const getNavHref = (id: string) =>
+    isHome ? `#${id}` : id === "home" ? "/" : `/#${id}`;
+  const currentActive = isHome
+    ? active
+    : pathname?.startsWith("/projects/")
+      ? "projects"
+      : "";
 
   const cvUrl =
     profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
@@ -21,19 +35,38 @@ export function Navbar({ profile }: NavbarProps) {
       : null;
   const isExternalCv = Boolean(cvUrl && /^https?:\/\//i.test(cvUrl));
 
-  const links = [
+  const orderedNavIds = useMemo(() => {
+    const ordered = sanitizeSectionOrder(profile?.sectionOrder);
+    return ordered.filter((id): id is (typeof NAV_SECTION_IDS)[number] =>
+      NAV_SECTION_IDS.includes(id),
+    );
+  }, [profile?.sectionOrder]);
+
+  const navLabels: Record<HomeSectionId, string> = {
+    skills: t.nav.skills,
+    featured: t.nav.projects,
+    projects: t.nav.projects,
+    process: t.nav.process,
+    tools: t.nav.skills,
+    about: t.nav.about,
+    contact: t.nav.contact,
+  };
+
+  const links: Array<readonly [string, string]> = [
     [t.nav.home, "home"],
-    [t.nav.skills, "skills"],
-    [t.nav.projects, "projects"],
-    [t.nav.process, "process"],
-    [t.nav.about, "about"],
-    [t.nav.contact, "contact"],
-  ] as const;
+    ...orderedNavIds.map((id) => [navLabels[id], id] as const),
+  ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    if (!isHome) {
+      return () => {
+        window.removeEventListener("scroll", onScroll);
+      };
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -45,7 +78,7 @@ export function Navbar({ profile }: NavbarProps) {
       { rootMargin: "-20% 0px -65%", threshold: [0.05, 0.2, 0.5] },
     );
 
-    ["home", "skills", "projects", "process", "about", "contact"].forEach((id) => {
+    ["home", ...orderedNavIds].forEach((id) => {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
     });
@@ -54,19 +87,19 @@ export function Navbar({ profile }: NavbarProps) {
       window.removeEventListener("scroll", onScroll);
       observer.disconnect();
     };
-  }, []);
+  }, [isHome, orderedNavIds]);
 
   return (
     <header className={`navbar ${scrolled ? "navbar--scrolled" : ""}`}>
       <div className="navbar__inner">
-        <a className="wordmark" href="#home" aria-label="Nazar, back to home">
+        <Link className="wordmark" href={isHome ? "#home" : "/"} aria-label="Nazar, back to home">
           Nazar<span>.</span>
-        </a>
+        </Link>
         <nav className="navbar__links" aria-label="Primary navigation">
           {links.map(([label, id]) => (
-            <a key={id} className={active === id ? "active" : ""} href={`#${id}`}>
+            <Link key={id} className={currentActive === id ? "active" : ""} href={getNavHref(id)}>
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="navbar__controls">
@@ -115,9 +148,9 @@ export function Navbar({ profile }: NavbarProps) {
       {menuOpen && (
         <nav className="mobile-menu" aria-label="Mobile navigation">
           {links.map(([label, id]) => (
-            <a key={id} href={`#${id}`} onClick={() => setMenuOpen(false)}>
+            <Link key={id} href={getNavHref(id)} onClick={() => setMenuOpen(false)}>
               {label}
-            </a>
+            </Link>
           ))}
           <div className="mobile-menu__prefs">
             <button type="button" className="navbar__pill-btn" onClick={toggleLocale}>

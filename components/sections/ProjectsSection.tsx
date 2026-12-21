@@ -11,6 +11,10 @@ import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
 import { usePreferences } from "../providers/PreferencesProvider";
+import {
+  getProjectContextLabel,
+  getProjectContextSearchTerms,
+} from "../../lib/i18n";
 
 type ProjectItem = Project & { coverImageUrl?: string | null };
 
@@ -21,7 +25,7 @@ type ProjectsSectionProps = {
 };
 
 export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [query, setQuery] = useState("");
   const reducedMotion = useReducedMotion();
@@ -36,6 +40,8 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
       project.title,
       project.description,
       project.category,
+      ...getProjectContextSearchTerms(project.projectContext),
+      project.partnerName ?? "",
       ...project.technologies,
     ]
       .join(" ")
@@ -113,7 +119,9 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
           </div>
         ) : (
         <motion.div layout={!reducedMotion} className="projects__grid">
-          {visibleProjects.map((project, index) => (
+          {visibleProjects.map((project, index) => {
+            const contextLabel = getProjectContextLabel(project.projectContext, locale);
+            return (
               <motion.article
                 layout={!reducedMotion}
                 key={project.id}
@@ -133,7 +141,13 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                 </div>
                 <div className="project-card__body">
                   <div className="project-card__meta">
-                    <span>{project.category}</span><span>{project.year}</span>
+                    <div className="project-card__meta-tags">
+                      <span>{project.category}</span>
+                      {contextLabel && (
+                        <span className="project-context-pill">{contextLabel}</span>
+                      )}
+                    </div>
+                    <span>{project.year}</span>
                   </div>
                   <h3>
                     <Link
@@ -170,7 +184,8 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                   </div>
                 </div>
               </motion.article>
-          ))}
+            );
+          })}
         </motion.div>
         )}
       </div>

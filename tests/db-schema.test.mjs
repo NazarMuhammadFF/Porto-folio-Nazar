@@ -4,9 +4,12 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () => {
-  const [hostingRaw, migrationSql, seedSql] = await Promise.all([
+  const [hostingRaw, migrationSql, contextMigrationSql, timelineMigrationSql, sectionOrderMigrationSql, seedSql] = await Promise.all([
     readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0000_wakeful_jackal.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0001_lively_firelord.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0002_solid_bloodstorm.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0003_fancy_gambit.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/seed.sql", import.meta.url), "utf8"),
   ]);
 
@@ -16,18 +19,49 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
 
   const db = new DatabaseSync(":memory:");
   try {
-    const statements = migrationSql
-      .split("--> statement-breakpoint")
-      .map((part) => part.trim())
-      .filter(Boolean);
+    const execMigration = (sqlText) => {
+      const statements = sqlText
+        .split("--> statement-breakpoint")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      for (const stmt of statements) {
+        db.exec(stmt);
+      }
+    };
 
-    for (const stmt of statements) {
-      db.exec(stmt);
-    }
+    execMigration(migrationSql);
+    execMigration(contextMigrationSql);
+    execMigration(timelineMigrationSql);
+    execMigration(sectionOrderMigrationSql);
 
     // Apply seed twice to prove idempotency.
     db.exec(seedSql);
     db.exec(seedSql);
+
+    const projectColumns = db
+      .prepare("PRAGMA table_info(projects)")
+      .all()
+      .map((row) => row.name);
+    assert.ok(projectColumns.includes("project_context"));
+    assert.ok(projectColumns.includes("partner_name"));
+    assert.ok(projectColumns.includes("partner_url"));
+
+    const profileColumns = db
+      .prepare("PRAGMA table_info(site_profile)")
+      .all()
+      .map((row) => row.name);
+    assert.ok(profileColumns.includes("section_order_json"));
+
+    const seededContexts = db
+      .prepare("SELECT slug, project_context, partner_name, partner_url FROM projects ORDER BY sort_order")
+      .all()
+      .map((row) => ({ ...row }));
+    assert.deepEqual(seededContexts, [
+      { slug: "farm-beware", project_context: "independent", partner_name: "", partner_url: "" },
+      { slug: "ranata-hr-experience", project_context: "internship", partner_name: "Ranata", partner_url: "" },
+      { slug: "context-workbench", project_context: "collaboration", partner_name: "Tim Kolaborasi", partner_url: "" },
+      { slug: "interactive-portfolio", project_context: "independent", partner_name: "", partner_url: "" },
+    ]);
 
     const tables = db
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
@@ -40,12 +74,14 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
       "projects",
       "site_profile",
       "skills",
+      "timeline_items",
       "tools",
     ]);
 
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM site_profile").get().c, 1);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM projects").get().c, 4);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM skills").get().c, 4);
+    assert.equal(db.prepare("SELECT COUNT(*) AS c FROM timeline_items").get().c, 4);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM tools").get().c, 5);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM messages").get().c, 0);
     assert.equal(db.prepare("SELECT COUNT(*) AS c FROM analytics_events").get().c, 0);

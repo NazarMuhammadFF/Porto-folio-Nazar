@@ -5,6 +5,7 @@ import { defaultSiteProfile } from "../../../../db/seed-data";
 import { requireAdminApi } from "../../../../lib/auth";
 import {
   d1ErrorResponse,
+  sanitizeSectionOrder,
   sanitizeString,
   sanitizeStringList,
   sanitizeUrl,
@@ -31,6 +32,7 @@ function mapProfileRow(row?: schema.SiteProfileRow) {
     aboutText: row.aboutText,
     locationLabel: row.locationLabel,
     statuses,
+    sectionOrder: sanitizeSectionOrder(row.sectionOrderJson),
     email: row.email,
     phone: row.phone,
     whatsappUrl: row.whatsappUrl,
@@ -69,6 +71,11 @@ export async function PUT(request: Request) {
     return Response.json({ error: "Payload JSON tidak valid." }, { status: 400 });
   }
 
+  const hasSectionOrder = "sectionOrder" in body;
+  const nextSectionOrderJson = hasSectionOrder
+    ? JSON.stringify(sanitizeSectionOrder(body.sectionOrder))
+    : undefined;
+
   const values = {
     id: 1,
     displayName: sanitizeString(body.displayName, 80) || defaultSiteProfile.displayName,
@@ -80,6 +87,7 @@ export async function PUT(request: Request) {
     aboutText: sanitizeString(body.aboutText, 2000) || defaultSiteProfile.aboutText,
     locationLabel: sanitizeString(body.locationLabel, 120) || defaultSiteProfile.locationLabel,
     statusesJson: JSON.stringify(sanitizeStringList(body.statuses, 10)),
+    sectionOrderJson: nextSectionOrderJson ?? JSON.stringify(defaultSiteProfile.sectionOrder),
     email: sanitizeString(body.email, 160),
     phone: sanitizeString(body.phone, 60),
     whatsappUrl: sanitizeUrl(body.whatsappUrl),
@@ -92,28 +100,87 @@ export async function PUT(request: Request) {
 
   try {
     const db = getDb();
+    const updateSet: Record<string, unknown> = {
+      displayName: values.displayName,
+      fullName: values.fullName,
+      heroGreeting: values.heroGreeting,
+      heroHeadline: values.heroHeadline,
+      heroHighlight: values.heroHighlight,
+      heroDescription: values.heroDescription,
+      aboutText: values.aboutText,
+      locationLabel: values.locationLabel,
+      statusesJson: values.statusesJson,
+      email: values.email,
+      phone: values.phone,
+      whatsappUrl: values.whatsappUrl,
+      githubUrl: values.githubUrl,
+      linkedinUrl: values.linkedinUrl,
+      cvUrl: values.cvUrl,
+      avatarUrl: values.avatarUrl,
+      updatedAt: sql`CURRENT_TIMESTAMP`,
+    };
+    if (nextSectionOrderJson !== undefined) {
+      updateSet.sectionOrderJson = nextSectionOrderJson;
+    }
+
     const [saved] = await db
       .insert(schema.siteProfile)
       .values(values)
       .onConflictDoUpdate({
         target: schema.siteProfile.id,
+        set: updateSet,
+      })
+      .returning();
+
+    return Response.json({ profile: mapProfileRow(saved) });
+  } catch (error) {
+    return d1ErrorResponse(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  const unauthorized = await requireAdminApi(request);
+  if (unauthorized) return unauthorized;
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return Response.json({ error: "Payload JSON tidak valid." }, { status: 400 });
+  }
+
+  const sectionOrder = sanitizeSectionOrder(body.sectionOrder);
+  const sectionOrderJson = JSON.stringify(sectionOrder);
+
+  try {
+    const db = getDb();
+    const [saved] = await db
+      .insert(schema.siteProfile)
+      .values({
+        id: 1,
+        displayName: defaultSiteProfile.displayName,
+        fullName: defaultSiteProfile.fullName,
+        heroGreeting: defaultSiteProfile.heroGreeting,
+        heroHeadline: defaultSiteProfile.heroHeadline,
+        heroHighlight: defaultSiteProfile.heroHighlight,
+        heroDescription: defaultSiteProfile.heroDescription,
+        aboutText: defaultSiteProfile.aboutText,
+        locationLabel: defaultSiteProfile.locationLabel,
+        statusesJson: JSON.stringify(defaultSiteProfile.statuses),
+        sectionOrderJson,
+        email: defaultSiteProfile.email,
+        phone: defaultSiteProfile.phone,
+        whatsappUrl: defaultSiteProfile.whatsappUrl,
+        githubUrl: defaultSiteProfile.githubUrl,
+        linkedinUrl: defaultSiteProfile.linkedinUrl,
+        cvUrl: defaultSiteProfile.cvUrl,
+        avatarUrl: defaultSiteProfile.avatarUrl,
+        updatedAt: sql`CURRENT_TIMESTAMP`,
+      })
+      .onConflictDoUpdate({
+        target: schema.siteProfile.id,
         set: {
-          displayName: values.displayName,
-          fullName: values.fullName,
-          heroGreeting: values.heroGreeting,
-          heroHeadline: values.heroHeadline,
-          heroHighlight: values.heroHighlight,
-          heroDescription: values.heroDescription,
-          aboutText: values.aboutText,
-          locationLabel: values.locationLabel,
-          statusesJson: values.statusesJson,
-          email: values.email,
-          phone: values.phone,
-          whatsappUrl: values.whatsappUrl,
-          githubUrl: values.githubUrl,
-          linkedinUrl: values.linkedinUrl,
-          cvUrl: values.cvUrl,
-          avatarUrl: values.avatarUrl,
+          sectionOrderJson,
           updatedAt: sql`CURRENT_TIMESTAMP`,
         },
       })

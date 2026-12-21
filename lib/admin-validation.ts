@@ -1,6 +1,36 @@
-import type { ProjectCategory } from "../types/portfolio";
+import type { HomeSectionId, ProjectCategory, ProjectContext, TimelineItemKind } from "../types/portfolio";
+
+export const DEFAULT_SECTION_ORDER: HomeSectionId[] = [
+  "skills",
+  "featured",
+  "projects",
+  "process",
+  "tools",
+  "about",
+  "contact",
+];
+
+export const NAV_SECTION_IDS: HomeSectionId[] = [
+  "skills",
+  "projects",
+  "process",
+  "about",
+  "contact",
+];
 
 export const VALID_CATEGORIES: ProjectCategory[] = ["Game", "UI/UX", "AI", "Frontend"];
+export const VALID_PROJECT_CONTEXTS: ProjectContext[] = [
+  "",
+  "independent",
+  "internship",
+  "collaboration",
+];
+export const VALID_TIMELINE_KINDS: TimelineItemKind[] = [
+  "experience",
+  "achievement",
+  "certification",
+  "education",
+];
 export const VALID_VISUALS = ["terrain", "wireframe", "network", "interface"] as const;
 export const VALID_ACCENTS = ["game", "design", "ai", "frontend"] as const;
 export const VALID_STATUSES = ["draft", "published"] as const;
@@ -17,6 +47,61 @@ export function slugify(value: string): string {
 export function sanitizeString(value: unknown, maxLength = 500): string {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLength);
+}
+
+export function sanitizeProjectContext(value: unknown): ProjectContext {
+  if (typeof value !== "string") return "";
+  const normalized = value.trim();
+  return VALID_PROJECT_CONTEXTS.includes(normalized as ProjectContext)
+    ? (normalized as ProjectContext)
+    : "";
+}
+
+export function sanitizeTimelineKind(value: unknown): TimelineItemKind {
+  if (typeof value !== "string") return "achievement";
+  const normalized = value.trim();
+  return VALID_TIMELINE_KINDS.includes(normalized as TimelineItemKind)
+    ? (normalized as TimelineItemKind)
+    : "achievement";
+}
+
+export function sanitizeSectionOrder(value: unknown): HomeSectionId[] {
+  let raw: unknown[] = [];
+  if (Array.isArray(value)) {
+    raw = value;
+  } else if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("[")) {
+      try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) raw = parsed;
+      } catch {
+        raw = [];
+      }
+    } else if (trimmed) {
+      raw = trimmed.split(",").map((item) => item.trim());
+    }
+  }
+
+  const seen = new Set<HomeSectionId>();
+  const ordered: HomeSectionId[] = [];
+  for (const item of raw) {
+    if (
+      typeof item === "string" &&
+      DEFAULT_SECTION_ORDER.includes(item as HomeSectionId) &&
+      !seen.has(item as HomeSectionId)
+    ) {
+      const id = item as HomeSectionId;
+      seen.add(id);
+      ordered.push(id);
+    }
+  }
+
+  for (const fallback of DEFAULT_SECTION_ORDER) {
+    if (!seen.has(fallback)) ordered.push(fallback);
+  }
+
+  return ordered;
 }
 
 export function sanitizeUrl(value: unknown): string {
