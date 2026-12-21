@@ -135,6 +135,14 @@ export const timelineItems = sqliteTable(
   ],
 );
 
+export const adminSettings = sqliteTable("admin_settings", {
+  id: integer("id").primaryKey(),
+  passwordHash: text("password_hash").notNull(),
+  updatedAt: text("updated_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
 export type ProjectRow = typeof projects.$inferSelect;
 export type SiteProfileRow = typeof siteProfile.$inferSelect;
 export type SkillRow = typeof skills.$inferSelect;
@@ -142,3 +150,4 @@ export type ToolRow = typeof tools.$inferSelect;
 export type MessageRow = typeof messages.$inferSelect;
 export type AnalyticsEventRow = typeof analyticsEvents.$inferSelect;
 export type TimelineItemRow = typeof timelineItems.$inferSelect;
+export type AdminSettingsRow = typeof adminSettings.$inferSelect;

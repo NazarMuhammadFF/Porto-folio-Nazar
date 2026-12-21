@@ -4,12 +4,13 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () => {
-  const [hostingRaw, migrationSql, contextMigrationSql, timelineMigrationSql, sectionOrderMigrationSql, seedSql] = await Promise.all([
+  const [hostingRaw, migrationSql, contextMigrationSql, timelineMigrationSql, sectionOrderMigrationSql, adminSettingsMigrationSql, seedSql] = await Promise.all([
     readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0000_wakeful_jackal.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0001_lively_firelord.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0002_solid_bloodstorm.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/0003_fancy_gambit.sql", import.meta.url), "utf8"),
+    readFile(new URL("../drizzle/0004_hard_carlie_cooper.sql", import.meta.url), "utf8"),
     readFile(new URL("../drizzle/seed.sql", import.meta.url), "utf8"),
   ]);
 
@@ -33,6 +34,7 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
     execMigration(contextMigrationSql);
     execMigration(timelineMigrationSql);
     execMigration(sectionOrderMigrationSql);
+    execMigration(adminSettingsMigrationSql);
 
     // Apply seed twice to prove idempotency.
     db.exec(seedSql);
@@ -69,6 +71,7 @@ test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () =>
       .map((row) => row.name);
 
     assert.deepEqual(tables, [
+      "admin_settings",
       "analytics_events",
       "messages",
       "projects",

@@ -17,7 +17,7 @@ Portofolio pribadi **Nazar Muhammad Fikri Fadillah** berbasis [vinext](https://g
   - Kelola Skills & Tool Groups (`/admin/skills`).
   - Inbox pesan masuk (`/admin/inbox`).
   - Live Preview desktop/mobile & mode Draft vs Published (`/admin/preview`).
-  - Analitik pengunjung ringan tanpa PII (`/admin/analytics`).
+  - Analitik pengunjung ringan tanpa PII langsung di halaman Ringkasan (`/admin`).
 - **Preferensi Pengunjung**: Switch bahasa **`EN` / `ID`** dan tema **Dark / Light mode** tanpa *flash* saat reload.
 
 ## Memulai di Lokal

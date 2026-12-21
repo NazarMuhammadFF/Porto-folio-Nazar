@@ -1,14 +1,19 @@
-import { requireAdminSession } from "../../../lib/auth";
+import { getPasswordSource, requireAdminSession } from "../../../lib/auth";
 import { getPortfolioData } from "../../../lib/portfolio-repository";
 import { AdminNav } from "../../../components/admin/AdminNav";
 import { ProfileForm } from "../../../components/admin/ProfileForm";
 import { SectionOrderManager } from "../../../components/admin/SectionOrderManager";
+import { PasswordChangeForm } from "../../../components/admin/PasswordChangeForm";
+import "./profile.css";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProfilePage() {
   await requireAdminSession("/admin/profile");
-  const data = await getPortfolioData({ includeDrafts: true });
+  const [data, passwordSource] = await Promise.all([
+    getPortfolioData({ includeDrafts: true }),
+    getPasswordSource(),
+  ]);
 
   return (
     <div className="admin-layout">
@@ -19,6 +24,7 @@ export default async function AdminProfilePage() {
           initialOrder={data.profile.sectionOrder}
           source={data.source}
         />
+        <PasswordChangeForm initialSource={passwordSource} />
       </main>
     </div>
   );

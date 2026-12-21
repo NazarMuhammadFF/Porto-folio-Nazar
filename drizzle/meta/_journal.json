@@ -29,6 +29,13 @@
       "when": 1797849250773,
       "tag": "0003_fancy_gambit",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797859407322,
+      "tag": "0004_hard_carlie_cooper",
+      "breakpoints": true
     }
   ]
 }

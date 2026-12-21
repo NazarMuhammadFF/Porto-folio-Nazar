@@ -1,6 +1,9 @@
 import { env } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getOptionalDb } from "../db";
+import { adminSettings } from "../db/schema";
 import {
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
@@ -40,11 +43,40 @@ export function getAuthConfig() {
   };
 }
 
+async function getStoredPasswordHash(): Promise<string | null> {
+  const db = getOptionalDb();
+  if (!db) return null;
+
+  try {
+    const [row] = await db
+      .select({ passwordHash: adminSettings.passwordHash })
+      .from(adminSettings)
+      .where(eq(adminSettings.id, 1))
+      .limit(1);
+    const hash = row?.passwordHash?.trim();
+    return hash ? hash : null;
+  } catch {
+    // Migration 0004 may not be applied yet; fall back safely to env secrets.
+    return null;
+  }
+}
+
+export async function getPasswordSource(): Promise<"d1" | "env"> {
+  const stored = await getStoredPasswordHash();
+  return stored ? "d1" : "env";
+}
+
 export async function verifyAdminCredentials(
   password: string,
 ): Promise<{ ok: true } | { ok: false; reason: "not_configured" | "invalid_password" }> {
   const config = getAuthConfig();
   if (!config.configured) return { ok: false, reason: "not_configured" };
+
+  const storedHash = await getStoredPasswordHash();
+  if (storedHash) {
+    const valid = await verifyPassword(password, storedHash);
+    return valid ? { ok: true } : { ok: false, reason: "invalid_password" };
+  }
 
   if (config.passwordHash) {
     const valid = await verifyPassword(password, config.passwordHash);
