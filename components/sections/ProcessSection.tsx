@@ -1,12 +1,17 @@
 "use client";
 
 import { useRef, type MouseEvent } from "react";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { usePreferences } from "../providers/PreferencesProvider";
 import { MethodIllustration } from "./MethodIllustrations";
 
-export function ProcessSection() {
+type ProcessSectionProps = {
+  sectionNumber?: string;
+};
+
+export function ProcessSection({ sectionNumber }: ProcessSectionProps) {
   const { t } = usePreferences();
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +32,10 @@ export function ProcessSection() {
     <section className="section process" id="process">
       <div className="container">
         <Reveal>
-          <SectionHeading eyebrow={t.process.eyebrow} title={t.process.title} />
+          <SectionHeading
+            eyebrow={formatSectionEyebrow(sectionNumber, t.process.eyebrow)}
+            title={t.process.title}
+          />
         </Reveal>
         <div
           ref={gridRef}

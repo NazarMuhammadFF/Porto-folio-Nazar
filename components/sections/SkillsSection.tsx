@@ -5,6 +5,7 @@ import {
   toolGroups as defaultToolGroups,
 } from "../../data/portfolio";
 import { pickLocalizedText } from "../../lib/i18n-content";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 import type { ToolGroup } from "../../lib/portfolio-repository";
 import type { Skill } from "../../types/portfolio";
 import { DisciplineCardDeck } from "../ui/DisciplineCardDeck";
@@ -15,11 +16,13 @@ import { usePreferences } from "../providers/PreferencesProvider";
 type SkillsSectionProps = {
   skills?: Skill[];
   toolGroups?: ToolGroup[];
+  sectionNumber?: string;
 };
 
 export function SkillsSection({
   skills = defaultSkills,
   toolGroups = defaultToolGroups,
+  sectionNumber,
 }: SkillsSectionProps) {
   const { locale, t } = usePreferences();
   const localizedSkills = skills.map((skill) => ({
@@ -38,7 +41,7 @@ export function SkillsSection({
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow={t.skills.eyebrow}
+            eyebrow={formatSectionEyebrow(sectionNumber, t.skills.eyebrow)}
             title={t.skills.title}
             description={t.skills.description}
           />

@@ -59,6 +59,12 @@ test("server-renders the portfolio home page in EN and ID via cookie", async () 
   assert.match(html, /poster="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/so_32,f_auto,q_auto\/porto-cover-ranata-hr-v2\.jpg"/);
   assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-kopi-rona\.mp4"/);
   assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-retro-handheld\.mp4"/);
+  assert.match(html, /01 \/ Disciplines/);
+  assert.match(html, /02 \/ Selected Case/);
+  assert.match(html, /03 \/ Project Index/);
+  assert.match(html, /04 \/ Method/);
+  assert.match(html, /05 \/ About/);
+  assert.match(html, /06 \/ Start a conversation/);
   assert.doesNotMatch(html, /discipline-orbit-bar/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
 
@@ -71,6 +77,12 @@ test("server-renders the portfolio home page in EN and ID via cookie", async () 
   assert.match(idHtml, /Sistem operasional internal PT\. Ranata Air Network/i);
   assert.match(idHtml, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?Selesai/);
   assert.doesNotMatch(idHtml, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?Sedang Dikembangkan/);
+  assert.match(idHtml, /01 \/ Disiplin/);
+  assert.match(idHtml, /02 \/ Studi Kasus Pilihan/);
+  assert.match(idHtml, /03 \/ Indeks Proyek/);
+  assert.match(idHtml, /04 \/ Metode/);
+  assert.match(idHtml, /05 \/ Tentang/);
+  assert.match(idHtml, /06 \/ Mulai percakapan/);
   assert.doesNotMatch(idHtml, /discipline-orbit-bar/);
 });
 

@@ -67,7 +67,7 @@ export const dictionaries = {
       indexTag: "NMFF / PORTFOLIO 2026",
     },
     skills: {
-      eyebrow: "01 / Disciplines",
+      eyebrow: "Disciplines",
       title: "Explore My Skills",
       description: "Four disciplines, one approach: turning ideas into meaningful digital products.",
       explore: "Explore",
@@ -77,7 +77,7 @@ export const dictionaries = {
       toolsLabel: "tools",
     },
     featured: {
-      eyebrow: "02 / Selected Case",
+      eyebrow: "Selected Case",
       title: "Featured Project",
       badge: "Featured Project",
       inDev: "In Development",
@@ -99,7 +99,7 @@ export const dictionaries = {
       viewRepo: "View Repository",
     },
     projects: {
-      eyebrow: "03 / Project Index",
+      eyebrow: "Project Index",
       title: "Selected Projects",
       description: "A working archive of interactive products, interfaces, and experiments.",
       searchPlaceholder: "Search projects or tech...",
@@ -137,7 +137,7 @@ export const dictionaries = {
       viewCaseStudy: "View Case Study",
     },
     process: {
-      eyebrow: "04 / Method",
+      eyebrow: "Method",
       title: "How I Turn Ideas Into Products",
       steps: [
         { title: "Understand", description: "Understanding the problem, users, and project objectives." },
@@ -149,7 +149,7 @@ export const dictionaries = {
       ],
     },
     about: {
-      eyebrow: "05 / About",
+      eyebrow: "About",
       title: "A Little About Me",
       description:
         "I am an Informatics student who enjoys turning ideas into interactive products through game development, visual design, frontend technology, and AI-assisted workflows.",
@@ -182,7 +182,7 @@ export const dictionaries = {
       ],
     },
     contact: {
-      eyebrow: "06 / Start a conversation",
+      eyebrow: "Start a conversation",
       title: "Have an idea or opportunity in mind?",
       description: "Let's discuss games, interfaces, applications, or creative digital projects.",
       contactMe: "Contact Me",
@@ -272,7 +272,7 @@ export const dictionaries = {
       indexTag: "NMFF / PORTOFOLIO 2026",
     },
     skills: {
-      eyebrow: "01 / Disiplin",
+      eyebrow: "Disiplin",
       title: "Jelajahi Keahlian Saya",
       description: "Empat disiplin, satu pendekatan: mengubah ide menjadi produk digital yang bermakna.",
       explore: "Lihat",
@@ -282,7 +282,7 @@ export const dictionaries = {
       toolsLabel: "tools",
     },
     featured: {
-      eyebrow: "02 / Studi Kasus Pilihan",
+      eyebrow: "Studi Kasus Pilihan",
       title: "Proyek Unggulan",
       badge: "Proyek Unggulan",
       inDev: "Sedang Dikembangkan",
@@ -304,7 +304,7 @@ export const dictionaries = {
       viewRepo: "Lihat Repository",
     },
     projects: {
-      eyebrow: "03 / Indeks Proyek",
+      eyebrow: "Indeks Proyek",
       title: "Proyek Pilihan",
       description: "Arsip aktif produk interaktif, antarmuka, dan eksperimen teknologi.",
       searchPlaceholder: "Cari proyek atau teknologi...",
@@ -342,7 +342,7 @@ export const dictionaries = {
       viewCaseStudy: "Lihat Studi Kasus",
     },
     process: {
-      eyebrow: "04 / Metode",
+      eyebrow: "Metode",
       title: "Cara Saya Mengubah Ide Menjadi Produk",
       steps: [
         { title: "Pahami", description: "Memahami masalah, pengguna, dan tujuan proyek." },
@@ -354,7 +354,7 @@ export const dictionaries = {
       ],
     },
     about: {
-      eyebrow: "05 / Tentang",
+      eyebrow: "Tentang",
       title: "Tentang Saya",
       description:
         "Saya adalah mahasiswa Informatika yang senang mengubah ide menjadi produk interaktif melalui game development, desain visual, frontend technology, dan workflow berbantuan AI.",
@@ -387,7 +387,7 @@ export const dictionaries = {
       ],
     },
     contact: {
-      eyebrow: "06 / Mulai percakapan",
+      eyebrow: "Mulai percakapan",
       title: "Punya ide atau peluang kolaborasi?",
       description: "Mari berdiskusi soal game, antarmuka, aplikasi, atau proyek digital kreatif.",
       contactMe: "Hubungi Saya",

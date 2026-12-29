@@ -5,14 +5,16 @@ import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import type { ContactErrorCode } from "../../lib/contact-shared";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 import { Reveal } from "../ui/Reveal";
 import { usePreferences } from "../providers/PreferencesProvider";
 
 type ContactSectionProps = {
   profile?: SiteProfileData;
+  sectionNumber?: string;
 };
 
-export function ContactSection({ profile }: ContactSectionProps) {
+export function ContactSection({ profile, sectionNumber }: ContactSectionProps) {
   const { locale, t } = usePreferences();
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const phone = profile?.phone || "+62 858-7710-1785";
@@ -71,7 +73,9 @@ export function ContactSection({ profile }: ContactSectionProps) {
     <section className="section contact" id="contact">
       <div className="container">
         <Reveal className="contact__panel">
-          <p className="eyebrow">{t.contact.eyebrow}</p>
+          <p className="eyebrow">
+            {formatSectionEyebrow(sectionNumber, t.contact.eyebrow)}
+          </p>
           <h2>{t.contact.title}</h2>
           <p>{t.contact.description}</p>
           <div className="contact__actions">

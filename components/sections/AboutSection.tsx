@@ -18,6 +18,7 @@ import {
   hasPartnerContext,
 } from "../../lib/i18n";
 import { pickLocalizedStringList, pickLocalizedText } from "../../lib/i18n-content";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 import type { PortfolioProject, SiteProfileData } from "../../lib/portfolio-repository";
 import type { Project, TimelineItem, TimelineItemKind } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
@@ -55,6 +56,7 @@ type AboutSectionProps = {
   profile?: SiteProfileData;
   projects?: PortfolioProject[];
   timelineItems?: TimelineItem[];
+  sectionNumber?: string;
 };
 
 const PREVIEW_WIDTH = 296;
@@ -104,6 +106,7 @@ export function AboutSection({
   profile,
   projects = [],
   timelineItems = [],
+  sectionNumber,
 }: AboutSectionProps) {
   const { locale, t } = usePreferences();
   const reducedMotion = useReducedMotion();
@@ -258,7 +261,10 @@ export function AboutSection({
       <div className="container">
         <div className="about__intro">
           <Reveal>
-            <SectionHeading eyebrow={t.about.eyebrow} title={t.about.title} />
+            <SectionHeading
+              eyebrow={formatSectionEyebrow(sectionNumber, t.about.eyebrow)}
+              title={t.about.title}
+            />
             <p className="about__text">{aboutText}</p>
             <a className="button button--secondary" href="#contact">
               {t.about.moreAboutMe} <ArrowUpRight size={18} />

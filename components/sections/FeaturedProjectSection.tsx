@@ -16,12 +16,17 @@ import {
   hasPartnerContext,
 } from "../../lib/i18n";
 import { pickLocalizedText } from "../../lib/i18n-content";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 
 type FeaturedProjectSectionProps = {
   project?: PortfolioProject;
+  sectionNumber?: string;
 };
 
-export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps) {
+export function FeaturedProjectSection({
+  project,
+  sectionNumber,
+}: FeaturedProjectSectionProps) {
   const { locale, t } = usePreferences();
   if (!project) return null;
 
@@ -59,7 +64,10 @@ export function FeaturedProjectSection({ project }: FeaturedProjectSectionProps)
     <section className="section featured" id="featured-project">
       <div className="container">
         <Reveal>
-          <SectionHeading eyebrow={t.featured.eyebrow} title={t.featured.title} />
+          <SectionHeading
+            eyebrow={formatSectionEyebrow(sectionNumber, t.featured.eyebrow)}
+            title={t.featured.title}
+          />
         </Reveal>
         <div className="featured__grid">
           <Reveal className="featured__visual">

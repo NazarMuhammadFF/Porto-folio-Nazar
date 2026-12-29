@@ -15,6 +15,7 @@ import {
   NAV_SECTION_IDS,
   sanitizeSectionOrder,
 } from "../../lib/admin-validation";
+import { formatSectionNumber } from "../../lib/section-numbering";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import type { HomeSectionId } from "../../types/portfolio";
 
@@ -366,7 +367,7 @@ export function SectionOrderManager({
                       <GripVertical size={16} />
                     </span>
                     <span className="section-order-row__pos">
-                      {String(index + 1).padStart(2, "0")}
+                      {formatSectionNumber(index + 1)}
                     </span>
                   </div>
 
@@ -375,7 +376,7 @@ export function SectionOrderManager({
                       <strong>{meta.label}</strong>
                       {movedFrom !== null && (
                         <span className="section-order-moved-tag">
-                          dari {String(movedFrom).padStart(2, "0")}
+                          dari {formatSectionNumber(movedFrom)}
                         </span>
                       )}
                     </div>

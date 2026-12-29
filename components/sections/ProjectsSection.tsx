@@ -19,6 +19,7 @@ import {
   hasPartnerContext,
 } from "../../lib/i18n";
 import { pickLocalizedText } from "../../lib/i18n-content";
+import { formatSectionEyebrow } from "../../lib/section-numbering";
 
 type ProjectItem = Project & { coverImageUrl?: string | null };
 
@@ -26,9 +27,13 @@ const filters: Array<"All" | ProjectCategory> = ["All", "Game", "UI/UX", "AI", "
 
 type ProjectsSectionProps = {
   projects?: ProjectItem[];
+  sectionNumber?: string;
 };
 
-export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionProps) {
+export function ProjectsSection({
+  projects = defaultProjects,
+  sectionNumber,
+}: ProjectsSectionProps) {
   const { locale, t } = usePreferences();
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [query, setQuery] = useState("");
@@ -78,7 +83,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
         <Reveal>
           <div className="projects__heading">
             <SectionHeading
-              eyebrow={t.projects.eyebrow}
+              eyebrow={formatSectionEyebrow(sectionNumber, t.projects.eyebrow)}
               title={t.projects.title}
               description={t.projects.description}
             />
