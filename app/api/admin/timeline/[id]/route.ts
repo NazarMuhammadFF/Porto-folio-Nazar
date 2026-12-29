@@ -8,7 +8,17 @@ import {
   sanitizeTimelineKind,
   sanitizeUrl,
 } from "../../../../../lib/admin-validation";
+import {
+  mergeTranslationsJson,
+  type TimelineTranslationFields,
+} from "../../../../../lib/i18n-content";
 import { mapTimelineRow } from "../../../../../lib/portfolio-repository";
+
+const TIMELINE_TRANSLATION_KEYS: readonly TimelineTranslationFields[] = [
+  "title",
+  "organization",
+  "description",
+];
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -59,6 +69,22 @@ export async function PATCH(request: Request, context: RouteContext) {
 
   try {
     const db = getDb();
+    if ("translations" in body || "translationsJson" in body) {
+      const [existing] = await db
+        .select({ translationsJson: schema.timelineItems.translationsJson })
+        .from(schema.timelineItems)
+        .where(eq(schema.timelineItems.id, id))
+        .limit(1);
+      if (!existing) {
+        return Response.json({ error: "Item timeline tidak ditemukan." }, { status: 404 });
+      }
+      updates.translationsJson = mergeTranslationsJson(
+        existing.translationsJson,
+        "translations" in body ? body.translations : body.translationsJson,
+        TIMELINE_TRANSLATION_KEYS,
+        500,
+      );
+    }
     const [updated] = await db
       .update(schema.timelineItems)
       .set(updates)

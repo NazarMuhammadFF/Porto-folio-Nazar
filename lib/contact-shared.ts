@@ -4,19 +4,76 @@ export type ContactInput = {
   body: string;
 };
 
+export type ContactErrorCode =
+  | "invalid_payload"
+  | "invalid_json"
+  | "rate_limited"
+  | "invalid_name"
+  | "invalid_email"
+  | "invalid_body"
+  | "db_unavailable"
+  | "table_not_ready";
+
+export type ContactLocale = "en" | "id";
+
 export type ContactValidationResult =
   | { ok: true; honeypot: true }
   | { ok: true; honeypot: false; data: ContactInput }
-  | { ok: false; error: string };
+  | { ok: false; code: ContactErrorCode; error: string };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-export function sanitizeContactPayload(raw: unknown): ContactValidationResult {
+const CONTACT_ERROR_MESSAGES: Record<ContactLocale, Record<ContactErrorCode, string>> = {
+  en: {
+    invalid_payload: "Invalid payload.",
+    invalid_json: "Invalid JSON payload.",
+    rate_limited: "Too many messages sent. Please try again in a few minutes.",
+    invalid_name: "Name must be between 2 and 100 characters.",
+    invalid_email: "Please enter a valid email address.",
+    invalid_body: "Message must be between 10 and 2000 characters.",
+    db_unavailable:
+      "Message storage is currently unavailable (D1 is not connected). Please reach out via Email or WhatsApp.",
+    table_not_ready:
+      "Message storage is not ready yet on D1. Please reach out via Email or WhatsApp for now.",
+  },
+  id: {
+    invalid_payload: "Payload tidak valid.",
+    invalid_json: "Payload JSON tidak valid.",
+    rate_limited: "Terlalu banyak pesan dikirim. Silakan coba lagi beberapa menit lagi.",
+    invalid_name: "Nama harus antara 2 hingga 100 karakter.",
+    invalid_email: "Alamat email tidak valid.",
+    invalid_body: "Pesan harus antara 10 hingga 2000 karakter.",
+    db_unavailable:
+      "Penyimpanan pesan belum aktif (D1 belum tersedia). Silakan hubungi via Email atau WhatsApp.",
+    table_not_ready:
+      "Tabel pesan belum siap di D1. Silakan hubungi sementara via Email atau WhatsApp.",
+  },
+};
+
+export function getContactErrorMessage(
+  code: ContactErrorCode,
+  locale: ContactLocale = "id",
+): string {
+  const dict = CONTACT_ERROR_MESSAGES[locale] ?? CONTACT_ERROR_MESSAGES.id;
+  return dict[code];
+}
+
+export function sanitizeContactPayload(
+  raw: unknown,
+  locale: ContactLocale = "id",
+): ContactValidationResult {
   if (!raw || typeof raw !== "object") {
-    return { ok: false, error: "Payload tidak valid." };
+    return {
+      ok: false,
+      code: "invalid_payload",
+      error: getContactErrorMessage("invalid_payload", locale),
+    };
   }
 
   const input = raw as Record<string, unknown>;
+  const resolvedLocale: ContactLocale =
+    input.locale === "en" || input.locale === "id" ? input.locale : locale;
+
   const honeypotValue = typeof input.website === "string" ? input.website.trim() : "";
   if (honeypotValue) {
     return { ok: true, honeypot: true };
@@ -27,13 +84,25 @@ export function sanitizeContactPayload(raw: unknown): ContactValidationResult {
   const body = typeof input.body === "string" ? input.body.trim() : "";
 
   if (name.length < 2 || name.length > 100) {
-    return { ok: false, error: "Nama harus antara 2 hingga 100 karakter." };
+    return {
+      ok: false,
+      code: "invalid_name",
+      error: getContactErrorMessage("invalid_name", resolvedLocale),
+    };
   }
   if (!email || email.length > 160 || !EMAIL_PATTERN.test(email)) {
-    return { ok: false, error: "Alamat email tidak valid." };
+    return {
+      ok: false,
+      code: "invalid_email",
+      error: getContactErrorMessage("invalid_email", resolvedLocale),
+    };
   }
   if (body.length < 10 || body.length > 2000) {
-    return { ok: false, error: "Pesan harus antara 10 hingga 2000 karakter." };
+    return {
+      ok: false,
+      code: "invalid_body",
+      error: getContactErrorMessage("invalid_body", resolvedLocale),
+    };
   }
 
   return { ok: true, honeypot: false, data: { name, email, body } };

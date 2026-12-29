@@ -1,11 +1,16 @@
-import type { HomeSectionId, ProjectCategory, ProjectContext, TimelineItemKind } from "../types/portfolio";
+import type {
+  HomeSectionId,
+  ProjectCategory,
+  ProjectContext,
+  ProjectDevelopmentStage,
+  TimelineItemKind,
+} from "../types/portfolio";
 
 export const DEFAULT_SECTION_ORDER: HomeSectionId[] = [
   "skills",
   "featured",
   "projects",
   "process",
-  "tools",
   "about",
   "contact",
 ];
@@ -24,6 +29,11 @@ export const VALID_PROJECT_CONTEXTS: ProjectContext[] = [
   "independent",
   "internship",
   "collaboration",
+];
+export const VALID_DEVELOPMENT_STAGES: ProjectDevelopmentStage[] = [
+  "completed",
+  "in_development",
+  "prototype",
 ];
 export const VALID_TIMELINE_KINDS: TimelineItemKind[] = [
   "experience",
@@ -55,6 +65,85 @@ export function sanitizeProjectContext(value: unknown): ProjectContext {
   return VALID_PROJECT_CONTEXTS.includes(normalized as ProjectContext)
     ? (normalized as ProjectContext)
     : "";
+}
+
+export function sanitizeDevelopmentStage(value: unknown): ProjectDevelopmentStage {
+  if (typeof value !== "string") return "completed";
+  const normalized = value.trim();
+  return VALID_DEVELOPMENT_STAGES.includes(normalized as ProjectDevelopmentStage)
+    ? (normalized as ProjectDevelopmentStage)
+    : "completed";
+}
+
+export function sanitizePosterOffsetSeconds(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const num = typeof value === "number" ? value : Number(String(value).trim());
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0 || num > 600) {
+    return null;
+  }
+  return num;
+}
+
+export function isValidOptionalPosterOffset(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string" && value.trim() === "") return true;
+  return sanitizePosterOffsetSeconds(value) !== null;
+}
+
+export function sanitizeTargetCard(
+  value: unknown,
+): (typeof VALID_ACCENTS)[number] | "" {
+  if (typeof value !== "string") return "";
+  const normalized = value.trim().toLowerCase();
+  return VALID_ACCENTS.includes(normalized as (typeof VALID_ACCENTS)[number])
+    ? (normalized as (typeof VALID_ACCENTS)[number])
+    : "";
+}
+
+export function isPlaceholderSocialUrl(value?: string | null): boolean {
+  if (!value) return true;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed === "#") return true;
+  const normalized = trimmed.toLowerCase().replace(/\/+$/, "");
+  return (
+    normalized === "https://github.com" ||
+    normalized === "http://github.com" ||
+    normalized === "https://www.github.com" ||
+    normalized === "http://www.github.com" ||
+    normalized === "https://linkedin.com" ||
+    normalized === "http://linkedin.com" ||
+    normalized === "https://www.linkedin.com" ||
+    normalized === "http://www.linkedin.com"
+  );
+}
+
+export function stripPartnerFromTranslationsInput(input: unknown): unknown {
+  if (input === null || input === undefined) return input;
+  let parsed: unknown = input;
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return input;
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return input;
+  const record = parsed as Record<string, unknown>;
+  const next: Record<string, unknown> = { ...record };
+  for (const locale of ["en", "id"] as const) {
+    const localeValue = record[locale];
+    if (localeValue && typeof localeValue === "object" && !Array.isArray(localeValue)) {
+      const cleaned = { ...(localeValue as Record<string, unknown>) };
+      cleaned.partnerName = "";
+      next[locale] = cleaned;
+    } else {
+      next[locale] = { partnerName: "" };
+    }
+  }
+  return next;
 }
 
 export function sanitizeTimelineKind(value: unknown): TimelineItemKind {
@@ -107,7 +196,11 @@ export function sanitizeSectionOrder(value: unknown): HomeSectionId[] {
 export function sanitizeUrl(value: unknown): string {
   const raw = sanitizeString(value, 500);
   if (!raw || raw === "#") return "";
-  if (raw.startsWith("/")) return raw;
+  if (raw.startsWith("\\")) return "";
+  if (raw.startsWith("/")) {
+    if (raw.startsWith("//") || raw.startsWith("/\\")) return "";
+    return raw;
+  }
   try {
     const parsed = new URL(raw);
     if (["http:", "https:", "mailto:"].includes(parsed.protocol)) {
@@ -128,6 +221,21 @@ export function sanitizeStringList(value: unknown, maxItems = 20): string[] {
 
   return items
     .map((item) => (typeof item === "string" ? item.trim() : ""))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+export function sanitizeUrlList(value: unknown, maxItems = 12): string[] {
+  const rawItems = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value
+          .split(/\r?\n/)
+          .flatMap((line) => line.split(/,(?=\s*(?:[a-z][a-z0-9+.-]*:|\/))/i))
+      : [];
+
+  return rawItems
+    .map((item) => sanitizeUrl(item))
     .filter(Boolean)
     .slice(0, maxItems);
 }

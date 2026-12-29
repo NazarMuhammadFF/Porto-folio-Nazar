@@ -1,13 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Monitor, RefreshCw, Rocket, Smartphone } from "lucide-react";
+import {
+  ArrowUpRight,
+  Globe,
+  Monitor,
+  Moon,
+  RefreshCw,
+  Rocket,
+  Smartphone,
+  Sun,
+} from "lucide-react";
+import type { Locale, ThemeMode } from "../../lib/i18n";
+
+type PreviewProjectLink = {
+  slug: string;
+  title: string;
+  status: "draft" | "published";
+};
 
 type PreviewPaneProps = {
   initialPreviewDrafts: boolean;
   publishedCount: number;
   draftCount: number;
   source: "d1" | "fallback";
+  projects?: PreviewProjectLink[];
 };
 
 export function PreviewPane({
@@ -15,14 +32,20 @@ export function PreviewPane({
   publishedCount,
   draftCount: initialDraftCount,
   source,
+  projects = [],
 }: PreviewPaneProps) {
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
+  const [previewLocale, setPreviewLocale] = useState<Locale>("en");
+  const [previewTheme, setPreviewTheme] = useState<ThemeMode>("dark");
+  const [previewPath, setPreviewPath] = useState<string>("/");
   const [previewDrafts, setPreviewDrafts] = useState(initialPreviewDrafts);
   const [draftCount, setDraftCount] = useState(initialDraftCount);
   const [published, setPublished] = useState(publishedCount);
   const [frameVersion, setFrameVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  const iframeSrc = `${previewPath}?_preview=${frameVersion}&_preview_locale=${previewLocale}&_preview_theme=${previewTheme}`;
 
   async function toggleMode(enabled: boolean) {
     setBusy(true);
@@ -93,7 +116,12 @@ export function PreviewPane({
               Publish Semua Draft ({draftCount})
             </button>
           )}
-          <a className="button button--secondary" href="/" target="_blank" rel="noreferrer">
+          <a
+            className="button button--secondary"
+            href={previewPath}
+            target="_blank"
+            rel="noreferrer"
+          >
             Buka Tab Baru <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         </div>
@@ -130,6 +158,44 @@ export function PreviewPane({
           </button>
         </div>
 
+        <div className="admin-segmented" role="group" aria-label="Bahasa preview">
+          <button
+            type="button"
+            className={previewLocale === "en" ? "is-active" : ""}
+            aria-pressed={previewLocale === "en"}
+            onClick={() => setPreviewLocale("en")}
+          >
+            <Globe size={14} aria-hidden="true" /> EN
+          </button>
+          <button
+            type="button"
+            className={previewLocale === "id" ? "is-active" : ""}
+            aria-pressed={previewLocale === "id"}
+            onClick={() => setPreviewLocale("id")}
+          >
+            ID
+          </button>
+        </div>
+
+        <div className="admin-segmented" role="group" aria-label="Tema preview">
+          <button
+            type="button"
+            className={previewTheme === "dark" ? "is-active" : ""}
+            aria-pressed={previewTheme === "dark"}
+            onClick={() => setPreviewTheme("dark")}
+          >
+            <Moon size={14} aria-hidden="true" /> Dark
+          </button>
+          <button
+            type="button"
+            className={previewTheme === "light" ? "is-active" : ""}
+            aria-pressed={previewTheme === "light"}
+            onClick={() => setPreviewTheme("light")}
+          >
+            <Sun size={14} aria-hidden="true" /> Light
+          </button>
+        </div>
+
         <div className="admin-segmented" role="group" aria-label="Ukuran layar preview">
           <button
             type="button"
@@ -149,6 +215,25 @@ export function PreviewPane({
           </button>
         </div>
 
+        {projects.length > 0 && (
+          <label className="admin-preview-path">
+            <span className="sr-only">Pilih halaman preview</span>
+            <select
+              className="admin-input admin-preview-select"
+              value={previewPath}
+              onChange={(e) => setPreviewPath(e.target.value)}
+            >
+              <option value="/">Beranda (/)</option>
+              {projects.map((project) => (
+                <option key={project.slug} value={`/projects/${project.slug}`}>
+                  Proyek: {project.title}
+                  {project.status === "draft" ? " (Draft)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <button
           type="button"
           className="button button--secondary"
@@ -161,8 +246,8 @@ export function PreviewPane({
 
       <div className={`admin-preview-stage ${viewport === "mobile" ? "is-mobile" : ""}`}>
         <iframe
-          key={`${previewDrafts ? "draft" : "live"}-${frameVersion}`}
-          src={`/?_preview=${frameVersion}`}
+          key={`${previewDrafts ? "draft" : "live"}-${previewLocale}-${previewTheme}-${previewPath}-${frameVersion}`}
+          src={iframeSrc}
           title="Live Preview Portofolio"
           className="admin-preview-frame"
         />

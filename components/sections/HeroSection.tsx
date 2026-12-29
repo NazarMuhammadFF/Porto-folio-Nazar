@@ -1,17 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
+import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
 import { trackEvent } from "../../lib/analytics-client";
+import { pickLocalizedText } from "../../lib/i18n-content";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
 import { PixelCanvas } from "../ui/PixelCanvas";
 import { HeroNAnatomy } from "./HeroNAnatomy";
 
-const roles = ["Game Developer", "UI/UX Designer", "AI Developer", "Frontend Developer"];
 const DARK_PIXEL_COLORS = ["#f8fafc", "#e2e8f0", "#cbd5e1", "#93c5fd"];
 const LIGHT_PIXEL_COLORS = ["#3b5bfd", "#6c8cff", "#64748b", "#0f172a"];
+
+const IDLE_INITIAL_DELAY_MS = 2400;
+const IDLE_REVEAL_MIN_MS = 3200;
+const IDLE_REVEAL_MAX_MS = 4000;
+const IDLE_CLOSED_MIN_MS = 4800;
+const IDLE_CLOSED_MAX_MS = 7200;
+
+function randomBetween(min: number, max: number) {
+  return Math.round(min + Math.random() * (max - min));
+}
 
 type HeroSectionProps = {
   profile?: SiteProfileData;
@@ -20,20 +31,64 @@ type HeroSectionProps = {
 export function HeroSection({ profile }: HeroSectionProps) {
   const { locale, theme, t } = usePreferences();
   const [roleIndex, setRoleIndex] = useState(0);
-  const [portraitActive, setPortraitActive] = useState(false);
+  const [isPortraitHovered, setIsPortraitHovered] = useState(false);
+  const [isPortraitFocused, setIsPortraitFocused] = useState(false);
+  const [idlePeek, setIdlePeek] = useState(false);
+  const [isPortraitInView, setIsPortraitInView] = useState(true);
+  const heroRef = useRef<HTMLElement>(null);
+  const portraitRef = useRef<HTMLDivElement>(null);
+  const hasInteractedOrPeekedRef = useRef(false);
   const reducedMotion = useReducedMotion();
 
-  const greeting = locale === "id" ? t.hero.greeting : (profile?.heroGreeting ?? t.hero.greeting);
-  const headline = locale === "id" ? t.hero.headline : (profile?.heroHeadline ?? t.hero.headline);
-  const highlight = locale === "id" ? t.hero.highlight : (profile?.heroHighlight ?? t.hero.highlight);
-  const description = t.hero.description;
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, -56]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.72], [1, 0]);
+  const portraitY = useTransform(scrollYProgress, [0, 1], [0, -28]);
+  const portraitScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
+  const portraitOpacity = useTransform(scrollYProgress, [0, 0.88], [1, 0.15]);
+  const indexOpacity = useTransform(scrollYProgress, [0, 0.32], [1, 0]);
+
+  const isUserInteracting = isPortraitHovered || isPortraitFocused;
+  const portraitActive =
+    isUserInteracting || (!reducedMotion && isPortraitInView && idlePeek);
+
+  const roles = t.hero.roles;
+  const greeting = pickLocalizedText(
+    profile?.heroGreeting ?? t.hero.greeting,
+    profile?.translations,
+    locale,
+    "heroGreeting",
+  );
+  const headline = pickLocalizedText(
+    profile?.heroHeadline ?? t.hero.headline,
+    profile?.translations,
+    locale,
+    "heroHeadline",
+  );
+  const highlight = pickLocalizedText(
+    profile?.heroHighlight ?? t.hero.highlight,
+    profile?.translations,
+    locale,
+    "heroHighlight",
+  );
+  const description = pickLocalizedText(
+    profile?.heroDescription || t.hero.description,
+    profile?.translations,
+    locale,
+    "heroDescription",
+  );
   const cvUrl =
     profile?.cvUrl && profile.cvUrl !== "/nazar-cv-placeholder.pdf"
       ? profile.cvUrl
       : null;
   const isExternalCv = Boolean(cvUrl && /^https?:\/\//i.test(cvUrl));
-  const githubUrl = profile?.githubUrl || "https://github.com/";
-  const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
+  const githubUrl = !isPlaceholderSocialUrl(profile?.githubUrl) ? profile!.githubUrl.trim() : null;
+  const linkedinUrl = !isPlaceholderSocialUrl(profile?.linkedinUrl)
+    ? profile!.linkedinUrl.trim()
+    : null;
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const avatarUrl = profile?.avatarUrl && profile.avatarUrl !== "#" ? profile.avatarUrl : null;
   const pixelColors = theme === "light" ? LIGHT_PIXEL_COLORS : DARK_PIXEL_COLORS;
@@ -44,15 +99,111 @@ export function HeroSection({ profile }: HeroSectionProps) {
       setRoleIndex((current) => (current + 1) % roles.length);
     }, 2600);
     return () => window.clearInterval(timer);
-  }, [reducedMotion]);
+  }, [reducedMotion, roles.length]);
+
+  useEffect(() => {
+    const target = portraitRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        setIsPortraitInView(visible);
+        if (!visible) setIdlePeek(false);
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion || isUserInteracting || !isPortraitInView) return;
+
+    let timerId: number | null = null;
+    let cancelled = false;
+
+    const clearTimer = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const scheduleReveal = (delayMs: number) => {
+      clearTimer();
+      timerId = window.setTimeout(() => {
+        if (cancelled || document.hidden) return;
+        hasInteractedOrPeekedRef.current = true;
+        setIdlePeek(true);
+        const holdMs = randomBetween(IDLE_REVEAL_MIN_MS, IDLE_REVEAL_MAX_MS);
+        timerId = window.setTimeout(() => {
+          if (cancelled) return;
+          setIdlePeek(false);
+          scheduleReveal(randomBetween(IDLE_CLOSED_MIN_MS, IDLE_CLOSED_MAX_MS));
+        }, holdMs);
+      }, delayMs);
+    };
+
+    const startCycle = () => {
+      const initialWait = hasInteractedOrPeekedRef.current
+        ? randomBetween(IDLE_CLOSED_MIN_MS, IDLE_CLOSED_MAX_MS)
+        : IDLE_INITIAL_DELAY_MS;
+      scheduleReveal(initialWait);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        clearTimer();
+        setIdlePeek(false);
+      } else {
+        startCycle();
+      }
+    };
+
+    if (!document.hidden) {
+      startCycle();
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      clearTimer();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [reducedMotion, isUserInteracting, isPortraitInView]);
+
+  const enterEase = [0.22, 1, 0.36, 1] as const;
 
   return (
-    <section className="hero" id="home">
+    <section ref={heroRef} className="hero" id="home">
       <div className="hero__grid container">
-        <div className="hero__content">
-          <p className="hero__hello">{greeting}</p>
-          <h1>{headline} <span>{highlight}</span></h1>
-          <div className="role-line" aria-live="polite">
+        <motion.div
+          className="hero__content"
+          style={reducedMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+        >
+          <motion.p
+            className="hero__hello"
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.04, ease: enterEase }}
+          >
+            {greeting}
+          </motion.p>
+          <motion.h1
+            initial={reducedMotion ? false : { opacity: 0, y: 22 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.58, delay: 0.1, ease: enterEase }}
+          >
+            {headline} <span>{highlight}</span>
+          </motion.h1>
+          <motion.div
+            className="role-line"
+            aria-live="polite"
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.52, delay: 0.18, ease: enterEase }}
+          >
             <span className="role-line__label">{t.hero.currentlyLabel}</span>
             <span className="role-line__window">
               <AnimatePresence mode="sync" initial={false}>
@@ -67,9 +218,21 @@ export function HeroSection({ profile }: HeroSectionProps) {
                 </motion.strong>
               </AnimatePresence>
             </span>
-          </div>
-          <p className="hero__description">{description}</p>
-          <div className="hero__actions">
+          </motion.div>
+          <motion.p
+            className="hero__description"
+            initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.52, delay: 0.24, ease: enterEase }}
+          >
+            {description}
+          </motion.p>
+          <motion.div
+            className="hero__actions"
+            initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3, ease: enterEase }}
+          >
             <a className="button button--primary" href="#projects">
               {t.hero.exploreWork} <ArrowDownRight size={18} />
             </a>
@@ -85,23 +248,37 @@ export function HeroSection({ profile }: HeroSectionProps) {
                 <Download size={18} /> {t.hero.downloadCv}
               </a>
             )}
-          </div>
-          <div className="hero__socials" aria-label="Social links">
+          </motion.div>
+          <motion.div
+            className="hero__socials"
+            aria-label={t.common.socialLinks}
+            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.48, delay: 0.36, ease: enterEase }}
+          >
             <span>{t.hero.findMeOn}</span>
-            <a
-              href={githubUrl}
-              aria-label="GitHub"
-              onClick={() => trackEvent({ eventType: "contact_click", target: "github" })}
-            >
-              <GitBranch size={19} />
-            </a>
-            <a
-              href={linkedinUrl}
-              aria-label="LinkedIn"
-              onClick={() => trackEvent({ eventType: "contact_click", target: "linkedin" })}
-            >
-              <BriefcaseBusiness size={19} />
-            </a>
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                aria-label="GitHub"
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => trackEvent({ eventType: "contact_click", target: "github" })}
+              >
+                <GitBranch size={19} />
+              </a>
+            )}
+            {linkedinUrl && (
+              <a
+                href={linkedinUrl}
+                aria-label="LinkedIn"
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => trackEvent({ eventType: "contact_click", target: "linkedin" })}
+              >
+                <BriefcaseBusiness size={19} />
+              </a>
+            )}
             <a
               href={`mailto:${email}`}
               aria-label="Email"
@@ -109,54 +286,86 @@ export function HeroSection({ profile }: HeroSectionProps) {
             >
               <Mail size={19} />
             </a>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
 
-        <div className="hero__portrait" aria-label={`Profile card for ${profile?.displayName ?? "Nazar"}`}>
-          <div className="portrait__offset" />
-          <div
-            className={`portrait__frame ${portraitActive ? "is-hovered" : ""} ${avatarUrl ? "has-photo" : ""}`}
-            tabIndex={0}
-            onMouseEnter={() => setPortraitActive(true)}
-            onMouseLeave={() => setPortraitActive(false)}
-            onFocus={() => setPortraitActive(true)}
-            onBlur={() => setPortraitActive(false)}
+        <motion.div
+          ref={portraitRef}
+          className="hero__portrait"
+          aria-label={`${t.common.profileCardFor} ${profile?.displayName ?? "Nazar"}`}
+          style={
+            reducedMotion
+              ? undefined
+              : { y: portraitY, scale: portraitScale, opacity: portraitOpacity }
+          }
+        >
+          <motion.div
+            className="portrait__motion"
+            initial={reducedMotion ? false : { opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.68, delay: 0.16, ease: enterEase }}
           >
-            <div className="portrait__stage">
-              <HeroNAnatomy active={portraitActive} hasPhoto={Boolean(avatarUrl)} />
-              {avatarUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt={profile?.fullName ?? profile?.displayName ?? "Nazar"}
-                  className="portrait__photo"
+            <div className="portrait__offset" />
+            <div
+              className={`portrait__frame ${portraitActive ? "is-hovered" : ""} ${avatarUrl ? "has-photo" : ""}`}
+              tabIndex={0}
+              onMouseEnter={() => {
+                hasInteractedOrPeekedRef.current = true;
+                setIsPortraitHovered(true);
+                setIdlePeek(false);
+              }}
+              onMouseLeave={() => setIsPortraitHovered(false)}
+              onFocus={() => {
+                hasInteractedOrPeekedRef.current = true;
+                setIsPortraitFocused(true);
+                setIdlePeek(false);
+              }}
+              onBlur={() => setIsPortraitFocused(false)}
+            >
+              <div className="portrait__stage">
+                <HeroNAnatomy active={portraitActive} hasPhoto={Boolean(avatarUrl)} />
+                {avatarUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt={profile?.fullName ?? profile?.displayName ?? "Nazar"}
+                    className="portrait__photo"
+                  />
+                )}
+                <PixelCanvas
+                  active={portraitActive}
+                  colors={pixelColors}
+                  gap={14}
+                  maxSize={7}
+                  speed={22}
+                  revealSrc={avatarUrl}
+                  className="portrait__pixels"
                 />
-              )}
-              <PixelCanvas
-                active={portraitActive}
-                colors={pixelColors}
-                gap={14}
-                maxSize={7}
-                speed={22}
-                revealSrc={avatarUrl}
-                className="portrait__pixels"
-              />
+              </div>
+              <div className="portrait__caption">
+                <span>{t.hero.basedIn}</span>
+                <strong>{t.hero.openToBuild}</strong>
+              </div>
             </div>
-            <div className="portrait__caption">
-              <span>{t.hero.basedIn}</span>
-              <strong>{t.hero.openToBuild}</strong>
-            </div>
-          </div>
-          <span className="tool-chip tool-chip--unity">Unity</span>
-          <span className="tool-chip tool-chip--figma">Figma</span>
-          <span className="tool-chip tool-chip--next">Next.js</span>
-          <span className="tool-chip tool-chip--ai">AI Tools</span>
-        </div>
+            <span className="tool-chip tool-chip--unity">Unity</span>
+            <span className="tool-chip tool-chip--figma">Figma</span>
+            <span className="tool-chip tool-chip--next">Next.js</span>
+            <span className="tool-chip tool-chip--ai">AI Tools</span>
+          </motion.div>
+        </motion.div>
       </div>
-      <div className="container hero__index">
-        <span>NMFF / PORTFOLIO 2026</span>
-        <span>{t.hero.scrollToExplore}</span>
-      </div>
+      <motion.div
+        className="container hero__index"
+        style={reducedMotion ? undefined : { opacity: indexOpacity }}
+      >
+        <motion.span
+          initial={reducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.45, delay: 0.42, ease: enterEase }}
+        >
+          {t.hero.indexTag}
+        </motion.span>
+      </motion.div>
     </section>
   );
 }

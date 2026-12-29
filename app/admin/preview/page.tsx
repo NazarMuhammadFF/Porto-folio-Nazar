@@ -18,13 +18,18 @@ export default async function AdminPreviewPage() {
 
   return (
     <div className="admin-layout">
-      <AdminNav />
+      <AdminNav draftPreviewActive={previewDrafts} />
       <main className="admin-main admin-main--wide">
         <PreviewPane
           initialPreviewDrafts={previewDrafts}
           publishedCount={publishedCount}
           draftCount={draftCount}
           source={data.source}
+          projects={data.projects.map((p) => ({
+            slug: p.slug,
+            title: p.title,
+            status: p.status,
+          }))}
         />
       </main>
     </div>

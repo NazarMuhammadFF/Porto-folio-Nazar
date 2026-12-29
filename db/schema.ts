@@ -14,13 +14,16 @@ export const projects = sqliteTable(
     repositoryUrl: text("repository_url").notNull().default(""),
     liveDemoUrl: text("live_demo_url").notNull().default(""),
     coverImageUrl: text("cover_image_url"),
+    posterOffsetSeconds: integer("poster_offset_seconds"),
     visual: text("visual").notNull().default("interface"),
+    developmentStage: text("development_stage").notNull().default("completed"),
     caseStudyRole: text("case_study_role").notNull().default(""),
     caseStudyChallenge: text("case_study_challenge").notNull().default(""),
     caseStudySolution: text("case_study_solution").notNull().default(""),
     projectContext: text("project_context").notNull().default(""),
     partnerName: text("partner_name").notNull().default(""),
     partnerUrl: text("partner_url").notNull().default(""),
+    translationsJson: text("translations_json"),
     galleryJson: text("gallery_json").notNull().default("[]"),
     featured: integer("featured", { mode: "boolean" }).notNull().default(false),
     status: text("status").notNull().default("published"),
@@ -49,6 +52,7 @@ export const siteProfile = sqliteTable("site_profile", {
   locationLabel: text("location_label").notNull(),
   statusesJson: text("statuses_json").notNull().default("[]"),
   sectionOrderJson: text("section_order_json").notNull().default("[]"),
+  translationsJson: text("translations_json"),
   email: text("email").notNull(),
   phone: text("phone").notNull(),
   whatsappUrl: text("whatsapp_url").notNull(),
@@ -68,6 +72,7 @@ export const skills = sqliteTable("skills", {
   description: text("description").notNull(),
   technologiesJson: text("technologies_json").notNull().default("[]"),
   accent: text("accent").notNull(),
+  translationsJson: text("translations_json"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
@@ -75,6 +80,7 @@ export const tools = sqliteTable("tools", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   groupLabel: text("group_label").notNull(),
   itemsJson: text("items_json").notNull().default("[]"),
+  translationsJson: text("translations_json"),
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
@@ -122,6 +128,7 @@ export const timelineItems = sqliteTable(
     description: text("description").notNull().default(""),
     previewImageUrl: text("preview_image_url"),
     linkUrl: text("link_url").notNull().default(""),
+    translationsJson: text("translations_json"),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
@@ -138,10 +145,28 @@ export const timelineItems = sqliteTable(
 export const adminSettings = sqliteTable("admin_settings", {
   id: integer("id").primaryKey(),
   passwordHash: text("password_hash").notNull(),
+  resetEmail: text("reset_email"),
+  resendFromEmail: text("resend_from_email"),
+  resendAppUrl: text("resend_app_url"),
+  resendApiKeyEnc: text("resend_api_key_enc"),
+  resendApiKeyHint: text("resend_api_key_hint"),
+  emailResetEnabled: integer("email_reset_enabled").default(1),
   updatedAt: text("updated_at")
     .notNull()
     .default(sql`CURRENT_TIMESTAMP`),
 });
+
+export const adminPasswordResets = sqliteTable(
+  "admin_password_resets",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: integer("expires_at").notNull(),
+    usedAt: integer("used_at"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("idx_admin_password_resets_created_at").on(table.createdAt)],
+);
 
 export type ProjectRow = typeof projects.$inferSelect;
 export type SiteProfileRow = typeof siteProfile.$inferSelect;
@@ -151,3 +176,4 @@ export type MessageRow = typeof messages.$inferSelect;
 export type AnalyticsEventRow = typeof analyticsEvents.$inferSelect;
 export type TimelineItemRow = typeof timelineItems.$inferSelect;
 export type AdminSettingsRow = typeof adminSettings.$inferSelect;
+export type AdminPasswordResetRow = typeof adminPasswordResets.$inferSelect;

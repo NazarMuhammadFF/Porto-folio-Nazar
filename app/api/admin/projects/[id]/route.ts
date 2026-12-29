@@ -1,19 +1,37 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import { getDb } from "../../../../../db";
 import * as schema from "../../../../../db/schema";
 import { requireAdminApi } from "../../../../../lib/auth";
+import { hasPartnerContext } from "../../../../../lib/i18n";
 import {
   VALID_CATEGORIES,
   VALID_STATUSES,
   VALID_VISUALS,
   d1ErrorResponse,
+  isValidOptionalPosterOffset,
+  sanitizeDevelopmentStage,
+  sanitizePosterOffsetSeconds,
   sanitizeProjectContext,
   sanitizeString,
   sanitizeStringList,
   sanitizeUrl,
+  sanitizeUrlList,
   slugify,
+  stripPartnerFromTranslationsInput,
 } from "../../../../../lib/admin-validation";
+import {
+  mergeTranslationsJson,
+  type ProjectTranslationFields,
+} from "../../../../../lib/i18n-content";
 import { mapProjectRow } from "../../../../../lib/portfolio-repository";
+
+const PROJECT_TRANSLATION_KEYS: readonly ProjectTranslationFields[] = [
+  "description",
+  "caseStudyRole",
+  "caseStudyChallenge",
+  "caseStudySolution",
+  "partnerName",
+];
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -96,25 +114,102 @@ export async function PATCH(request: Request, context: RouteContext) {
   if ("repositoryUrl" in body) updates.repositoryUrl = sanitizeUrl(body.repositoryUrl);
   if ("liveDemoUrl" in body) updates.liveDemoUrl = sanitizeUrl(body.liveDemoUrl);
   if ("coverImageUrl" in body) updates.coverImageUrl = sanitizeUrl(body.coverImageUrl) || null;
+  if ("posterOffsetSeconds" in body) {
+    if (!isValidOptionalPosterOffset(body.posterOffsetSeconds)) {
+      return Response.json(
+        { error: "Detik poster video harus berupa angka bulat antara 0 sampai 600." },
+        { status: 400 },
+      );
+    }
+    updates.posterOffsetSeconds = sanitizePosterOffsetSeconds(body.posterOffsetSeconds);
+  }
+  if ("developmentStage" in body) {
+    updates.developmentStage = sanitizeDevelopmentStage(body.developmentStage);
+  }
   if ("caseStudyRole" in body) updates.caseStudyRole = sanitizeString(body.caseStudyRole, 120);
   if ("caseStudyChallenge" in body) updates.caseStudyChallenge = sanitizeString(body.caseStudyChallenge, 2000);
   if ("caseStudySolution" in body) updates.caseStudySolution = sanitizeString(body.caseStudySolution, 2000);
   if ("projectContext" in body) updates.projectContext = sanitizeProjectContext(body.projectContext);
   if ("partnerName" in body) updates.partnerName = sanitizeString(body.partnerName, 120);
   if ("partnerUrl" in body) updates.partnerUrl = sanitizeUrl(body.partnerUrl);
-  if ("gallery" in body) updates.galleryJson = JSON.stringify(sanitizeStringList(body.gallery, 12));
+  if ("gallery" in body) updates.galleryJson = JSON.stringify(sanitizeUrlList(body.gallery, 12));
   if ("featured" in body) updates.featured = Boolean(body.featured);
   if ("sortOrder" in body && Number.isFinite(Number(body.sortOrder))) {
     updates.sortOrder = Number(body.sortOrder);
   }
 
+  const touchesPartnerOrContext =
+    "projectContext" in body ||
+    "partnerName" in body ||
+    "partnerUrl" in body ||
+    "translations" in body ||
+    "translationsJson" in body;
+
   try {
     const db = getDb();
-    const [updated] = await db
-      .update(schema.projects)
-      .set(updates)
-      .where(eq(schema.projects.id, id))
-      .returning();
+    if (touchesPartnerOrContext) {
+      const [existing] = await db
+        .select({
+          projectContext: schema.projects.projectContext,
+          translationsJson: schema.projects.translationsJson,
+        })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, id))
+        .limit(1);
+      if (!existing) {
+        return Response.json({ error: "Proyek tidak ditemukan." }, { status: 404 });
+      }
+
+      const effectiveContext =
+        "projectContext" in body
+          ? sanitizeProjectContext(body.projectContext)
+          : sanitizeProjectContext(existing.projectContext);
+      const keepPartner = hasPartnerContext(effectiveContext);
+
+      if (!keepPartner) {
+        updates.partnerName = "";
+        updates.partnerUrl = "";
+      }
+
+      if ("translations" in body || "translationsJson" in body) {
+        const rawIncoming =
+          "translations" in body ? body.translations : body.translationsJson;
+        updates.translationsJson = mergeTranslationsJson(
+          existing.translationsJson,
+          keepPartner ? rawIncoming : stripPartnerFromTranslationsInput(rawIncoming),
+          PROJECT_TRANSLATION_KEYS,
+        );
+      } else if (!keepPartner && "projectContext" in body) {
+        updates.translationsJson = mergeTranslationsJson(
+          existing.translationsJson,
+          { en: { partnerName: "" }, id: { partnerName: "" } },
+          PROJECT_TRANSLATION_KEYS,
+        );
+      }
+    }
+
+    let updated: schema.ProjectRow | undefined;
+    if (updates.featured === true) {
+      const [, updatedRows] = await db.batch([
+        db
+          .update(schema.projects)
+          .set({ featured: false, updatedAt: sql`CURRENT_TIMESTAMP` })
+          .where(ne(schema.projects.id, id)),
+        db
+          .update(schema.projects)
+          .set(updates)
+          .where(eq(schema.projects.id, id))
+          .returning(),
+      ]);
+      updated = updatedRows[0];
+    } else {
+      const rows = await db
+        .update(schema.projects)
+        .set(updates)
+        .where(eq(schema.projects.id, id))
+        .returning();
+      updated = rows[0];
+    }
     if (!updated) return Response.json({ error: "Proyek tidak ditemukan." }, { status: 404 });
     return Response.json({ project: mapProjectRow(updated) });
   } catch (error) {

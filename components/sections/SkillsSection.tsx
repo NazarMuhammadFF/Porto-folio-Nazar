@@ -1,21 +1,37 @@
 "use client";
 
-import { ArrowUpRight, Bot, Gamepad2, LayoutTemplate, PanelsTopLeft } from "lucide-react";
-import { skills as defaultSkills } from "../../data/portfolio";
+import {
+  skills as defaultSkills,
+  toolGroups as defaultToolGroups,
+} from "../../data/portfolio";
+import { pickLocalizedText } from "../../lib/i18n-content";
+import type { ToolGroup } from "../../lib/portfolio-repository";
 import type { Skill } from "../../types/portfolio";
+import { DisciplineCardDeck } from "../ui/DisciplineCardDeck";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
-import { TechnologyBadge } from "../ui/TechnologyBadge";
 import { usePreferences } from "../providers/PreferencesProvider";
-
-const icons = [Gamepad2, LayoutTemplate, Bot, PanelsTopLeft];
 
 type SkillsSectionProps = {
   skills?: Skill[];
+  toolGroups?: ToolGroup[];
 };
 
-export function SkillsSection({ skills = defaultSkills }: SkillsSectionProps) {
-  const { t } = usePreferences();
+export function SkillsSection({
+  skills = defaultSkills,
+  toolGroups = defaultToolGroups,
+}: SkillsSectionProps) {
+  const { locale, t } = usePreferences();
+  const localizedSkills = skills.map((skill) => ({
+    ...skill,
+    title: pickLocalizedText(skill.title, skill.translations, locale, "title"),
+    description: pickLocalizedText(
+      skill.description,
+      skill.translations,
+      locale,
+      "description",
+    ),
+  }));
 
   return (
     <section className="section skills" id="skills">
@@ -27,29 +43,9 @@ export function SkillsSection({ skills = defaultSkills }: SkillsSectionProps) {
             description={t.skills.description}
           />
         </Reveal>
-        <div className="skills__grid">
-          {skills.map((skill, index) => {
-            const Icon = icons[index % icons.length];
-            return (
-              <Reveal key={skill.title} delay={index * 0.08}>
-                <article className={`skill-card skill-card--${skill.accent}`}>
-                  <div className="skill-card__top">
-                    <span>{skill.number}</span>
-                    <Icon size={25} aria-hidden="true" />
-                  </div>
-                  <h3>{skill.title}</h3>
-                  <p>{skill.description}</p>
-                  <div className="badge-list">
-                    {skill.technologies.map((technology) => (
-                      <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
-                    ))}
-                  </div>
-                  <a href="#tools">{t.skills.explore} <ArrowUpRight size={16} /></a>
-                </article>
-              </Reveal>
-            );
-          })}
-        </div>
+        <Reveal delay={0.08}>
+          <DisciplineCardDeck skills={localizedSkills} toolGroups={toolGroups} />
+        </Reveal>
       </div>
     </section>
   );

@@ -1,10 +1,29 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowUpRight, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { sanitizePosterOffsetSeconds } from "../../lib/admin-validation";
+import {
+  getProjectContextLabel,
+  getProjectStageLabel,
+  hasPartnerContext,
+} from "../../lib/i18n";
+import type { ContentLocale } from "../../lib/i18n-content";
+import {
+  getCloudinaryDefaultPosterOffset,
+  getCloudinaryPosterUrl,
+  getCoverMediaType,
+  isVideoMediaUrl,
+} from "../../lib/media";
 import type { PortfolioProject } from "../../lib/portfolio-repository";
-import { getProjectContextLabel, hasPartnerContext } from "../../lib/i18n";
-import type { ProjectCategory, ProjectContext } from "../../types/portfolio";
+import type {
+  ProjectCategory,
+  ProjectContext,
+  ProjectDevelopmentStage,
+} from "../../types/portfolio";
+import { ProjectCoverMedia } from "../ui/ProjectCoverMedia";
+import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
+import { LocaleTabs } from "./LocaleTabs";
 
 type ProjectsManagerProps = {
   initialProjects: PortfolioProject[];
@@ -22,6 +41,7 @@ type FormState = {
   repositoryUrl: string;
   liveDemoUrl: string;
   coverImageUrl: string;
+  posterOffsetSeconds: string;
   caseStudyRole: string;
   caseStudyChallenge: string;
   caseStudySolution: string;
@@ -30,9 +50,20 @@ type FormState = {
   partnerUrl: string;
   gallery: string;
   visual: PortfolioProject["visual"];
+  developmentStage: ProjectDevelopmentStage;
   featured: boolean;
   status: "draft" | "published";
   sortOrder: number;
+  enDescription: string;
+  enRole: string;
+  enChallenge: string;
+  enSolution: string;
+  enPartnerName: string;
+  idDescription: string;
+  idRole: string;
+  idChallenge: string;
+  idSolution: string;
+  idPartnerName: string;
 };
 
 const emptyForm: FormState = {
@@ -46,6 +77,7 @@ const emptyForm: FormState = {
   repositoryUrl: "",
   liveDemoUrl: "",
   coverImageUrl: "",
+  posterOffsetSeconds: "",
   caseStudyRole: "",
   caseStudyChallenge: "",
   caseStudySolution: "",
@@ -54,12 +86,41 @@ const emptyForm: FormState = {
   partnerUrl: "",
   gallery: "",
   visual: "interface",
+  developmentStage: "completed",
   featured: false,
   status: "draft",
   sortOrder: 0,
+  enDescription: "",
+  enRole: "",
+  enChallenge: "",
+  enSolution: "",
+  enPartnerName: "",
+  idDescription: "",
+  idRole: "",
+  idChallenge: "",
+  idSolution: "",
+  idPartnerName: "",
 };
 
+function strVal(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function isOverride(localizedValue: string, baseValue: string): boolean {
+  const a = localizedValue.trim();
+  const b = baseValue.trim();
+  return Boolean(a && a !== b);
+}
+
+function mediaTypeLabel(url?: string | null): "VIDEO" | "IMAGE" | "PLACEHOLDER" {
+  const type = getCoverMediaType(url);
+  if (type === "video") return "VIDEO";
+  if (type === "image") return "IMAGE";
+  return "PLACEHOLDER";
+}
+
 function toFormState(project: PortfolioProject): FormState {
+  const partnerActive = hasPartnerContext(project.projectContext);
   return {
     id: project.id,
     title: project.title,
@@ -71,29 +132,74 @@ function toFormState(project: PortfolioProject): FormState {
     repositoryUrl: project.repositoryUrl === "#" ? "" : project.repositoryUrl,
     liveDemoUrl: project.liveDemoUrl === "#" ? "" : project.liveDemoUrl,
     coverImageUrl: project.coverImageUrl ?? "",
+    posterOffsetSeconds:
+      project.posterOffsetSeconds !== null && project.posterOffsetSeconds !== undefined
+        ? String(project.posterOffsetSeconds)
+        : "",
     caseStudyRole: project.caseStudyRole,
     caseStudyChallenge: project.caseStudyChallenge,
     caseStudySolution: project.caseStudySolution,
     projectContext: project.projectContext,
-    partnerName: project.partnerName,
-    partnerUrl: project.partnerUrl,
+    partnerName: partnerActive ? project.partnerName : "",
+    partnerUrl: partnerActive ? project.partnerUrl : "",
     gallery: project.gallery.join(", "),
     visual: project.visual,
+    developmentStage: project.developmentStage ?? "completed",
     featured: project.featured,
     status: project.status,
     sortOrder: project.sortOrder,
+    enDescription: strVal(project.translations?.en?.description),
+    enRole: strVal(project.translations?.en?.caseStudyRole),
+    enChallenge: strVal(project.translations?.en?.caseStudyChallenge),
+    enSolution: strVal(project.translations?.en?.caseStudySolution),
+    enPartnerName: partnerActive ? strVal(project.translations?.en?.partnerName) : "",
+    idDescription: strVal(project.translations?.id?.description),
+    idRole: strVal(project.translations?.id?.caseStudyRole),
+    idChallenge: strVal(project.translations?.id?.caseStudyChallenge),
+    idSolution: strVal(project.translations?.id?.caseStudySolution),
+    idPartnerName: partnerActive ? strVal(project.translations?.id?.partnerName) : "",
   };
 }
 
 export function ProjectsManager({ initialProjects, source }: ProjectsManagerProps) {
   const [projects, setProjects] = useState<PortfolioProject[]>(initialProjects);
   const [form, setForm] = useState<FormState | null>(null);
+  const [activeLocale, setActiveLocale] = useState<ContentLocale>("id");
+  const [previewBroken, setPreviewBroken] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  const isEn = activeLocale === "en";
+  const otherFeatured = form
+    ? projects.find((item) => item.featured && item.id !== form.id) ?? null
+    : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form) return;
+
+    const syncedDescription =
+      form.idDescription.trim() || form.enDescription.trim() || form.description.trim();
+    if (!syncedDescription) {
+      setFeedback({
+        type: "error",
+        text: "Deskripsi wajib diisi minimal pada tab EN atau ID.",
+      });
+      return;
+    }
+
+    const offsetRaw = form.posterOffsetSeconds.trim();
+    const parsedOffset =
+      offsetRaw === "" ? null : sanitizePosterOffsetSeconds(offsetRaw);
+    if (offsetRaw !== "" && parsedOffset === null) {
+      setFeedback({
+        type: "error",
+        text: "Detik poster video harus berupa angka bulat antara 0 sampai 600.",
+      });
+      return;
+    }
+
+    const keepPartner = hasPartnerContext(form.projectContext);
     setSaving(true);
     setFeedback(null);
 
@@ -102,22 +208,45 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       slug: form.slug,
       category: form.category,
       year: form.year,
-      description: form.description,
+      description: syncedDescription,
       technologies: form.technologies,
       repositoryUrl: form.repositoryUrl,
       liveDemoUrl: form.liveDemoUrl,
       coverImageUrl: form.coverImageUrl,
-      caseStudyRole: form.caseStudyRole,
-      caseStudyChallenge: form.caseStudyChallenge,
-      caseStudySolution: form.caseStudySolution,
+      posterOffsetSeconds: parsedOffset,
+      caseStudyRole:
+        form.idRole.trim() || form.enRole.trim() || form.caseStudyRole.trim(),
+      caseStudyChallenge:
+        form.idChallenge.trim() || form.enChallenge.trim() || form.caseStudyChallenge.trim(),
+      caseStudySolution:
+        form.idSolution.trim() || form.enSolution.trim() || form.caseStudySolution.trim(),
       projectContext: form.projectContext,
-      partnerName: form.partnerName,
-      partnerUrl: form.partnerUrl,
+      partnerName: keepPartner
+        ? form.idPartnerName.trim() || form.enPartnerName.trim() || form.partnerName.trim()
+        : "",
+      partnerUrl: keepPartner ? form.partnerUrl : "",
       gallery: form.gallery,
       visual: form.visual,
+      developmentStage: form.developmentStage,
       featured: form.featured,
       status: form.status,
       sortOrder: Number(form.sortOrder) || 0,
+      translations: {
+        en: {
+          description: form.enDescription,
+          caseStudyRole: form.enRole,
+          caseStudyChallenge: form.enChallenge,
+          caseStudySolution: form.enSolution,
+          partnerName: keepPartner ? form.enPartnerName : "",
+        },
+        id: {
+          description: form.idDescription,
+          caseStudyRole: form.idRole,
+          caseStudyChallenge: form.idChallenge,
+          caseStudySolution: form.idSolution,
+          partnerName: keepPartner ? form.idPartnerName : "",
+        },
+      },
     };
 
     try {
@@ -136,12 +265,18 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
 
       const saved = data.project;
       setProjects((current) => {
+        const normalized = saved.featured
+          ? current.map((item) =>
+              item.id === saved.id ? item : { ...item, featured: false },
+            )
+          : current;
         const next = form.id
-          ? current.map((item) => (item.id === saved.id ? saved : item))
-          : [...current, saved];
+          ? normalized.map((item) => (item.id === saved.id ? saved : item))
+          : [...normalized, saved];
         return [...next].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
       });
       setForm(null);
+      setPreviewBroken(false);
       setFeedback({ type: "ok", text: form.id ? "Proyek diperbarui." : "Proyek ditambahkan." });
     } catch {
       setFeedback({ type: "error", text: "Koneksi gagal saat menyimpan proyek." });
@@ -167,6 +302,21 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
     }
   }
 
+  const trimmedCoverUrl = form?.coverImageUrl.trim() ?? "";
+  const coverMediaType = mediaTypeLabel(trimmedCoverUrl);
+  const coverIsVideo = isVideoMediaUrl(trimmedCoverUrl);
+  const previewOffset =
+    form && form.posterOffsetSeconds.trim() !== ""
+      ? sanitizePosterOffsetSeconds(form.posterOffsetSeconds)
+      : null;
+  const posterPreviewUrl =
+    coverIsVideo ? getCloudinaryPosterUrl(trimmedCoverUrl, previewOffset) : null;
+  const defaultOffsetSeconds = coverIsVideo
+    ? getCloudinaryDefaultPosterOffset(trimmedCoverUrl)
+    : 0;
+  const effectiveOffsetLabel =
+    previewOffset !== null ? `so_${previewOffset}` : `so_${defaultOffsetSeconds}`;
+
   return (
     <div className="admin-section">
       <div className="admin-section__top">
@@ -180,7 +330,10 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
         <button
           type="button"
           className="button button--primary"
-          onClick={() => setForm({ ...emptyForm, sortOrder: projects.length })}
+          onClick={() => {
+            setPreviewBroken(false);
+            setForm({ ...emptyForm, sortOrder: projects.length });
+          }}
         >
           <Plus size={16} aria-hidden="true" /> Tambah Proyek
         </button>
@@ -193,7 +346,10 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       )}
 
       {feedback && (
-        <div className={`admin-alert ${feedback.type === "error" ? "admin-alert--error" : "admin-alert--ok"}`} role="status">
+        <div
+          className={`admin-alert ${feedback.type === "error" ? "admin-alert--error" : "admin-alert--ok"}`}
+          role="status"
+        >
           {feedback.text}
         </div>
       )}
@@ -202,7 +358,14 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
         <form className="admin-panel" onSubmit={handleSubmit}>
           <div className="admin-panel__header">
             <h2>{form.id ? "Edit Proyek" : "Proyek Baru"}</h2>
-            <button type="button" className="button button--secondary" onClick={() => setForm(null)}>
+            <button
+              type="button"
+              className="button button--secondary"
+              onClick={() => {
+                setPreviewBroken(false);
+                setForm(null);
+              }}
+            >
               Batal
             </button>
           </div>
@@ -240,7 +403,7 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               </select>
             </label>
             <label className="admin-field">
-              <span>Status</span>
+              <span>Status Publikasi</span>
               <select
                 className="admin-input"
                 value={form.status}
@@ -249,6 +412,26 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                 <option value="draft">Draft</option>
                 <option value="published">Published</option>
               </select>
+            </label>
+            <label className="admin-field">
+              <span>Status Pengembangan</span>
+              <select
+                className="admin-input"
+                value={form.developmentStage}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    developmentStage: e.target.value as ProjectDevelopmentStage,
+                  })
+                }
+              >
+                <option value="completed">Selesai (Completed)</option>
+                <option value="in_development">Sedang Dikembangkan (In Development)</option>
+                <option value="prototype">Prototipe (Prototype)</option>
+              </select>
+              <small className="admin-field__hint">
+                Ditampilkan pada label status di bagian Featured Project.
+              </small>
             </label>
             <label className="admin-field">
               <span>Tahun</span>
@@ -267,15 +450,23 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                 onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })}
               />
             </label>
-            <label className="admin-field admin-field--full">
-              <span>Deskripsi *</span>
-              <textarea
+            <label className="admin-field">
+              <span>Visual Placeholder</span>
+              <select
                 className="admin-input"
-                rows={3}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                required
-              />
+                value={form.visual}
+                onChange={(e) =>
+                  setForm({ ...form, visual: e.target.value as PortfolioProject["visual"] })
+                }
+              >
+                <option value="terrain">terrain</option>
+                <option value="wireframe">wireframe</option>
+                <option value="network">network</option>
+                <option value="interface">interface</option>
+              </select>
+              <small className="admin-field__hint">
+                Catatan: saat Cover Media URL kosong, tampilan fallback saat ini mengikuti <strong>Kategori</strong> proyek.
+              </small>
             </label>
             <label className="admin-field admin-field--full">
               <span>Teknologi (pisahkan dengan koma)</span>
@@ -304,50 +495,125 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                 onChange={(e) => setForm({ ...form, liveDemoUrl: e.target.value })}
               />
             </label>
-            <label className="admin-field">
-              <span>Visual Placeholder</span>
-              <select
-                className="admin-input"
-                value={form.visual}
-                onChange={(e) =>
-                  setForm({ ...form, visual: e.target.value as PortfolioProject["visual"] })
-                }
-              >
-                <option value="terrain">terrain</option>
-                <option value="wireframe">wireframe</option>
-                <option value="network">network</option>
-                <option value="interface">interface</option>
-              </select>
-            </label>
-            <label className="admin-field">
-              <span>Cover Image URL (public/images atau URL luar)</span>
+            <label className="admin-field admin-field--full">
+              <span>Cover Media URL (gambar atau video Cloudinary)</span>
               <input
                 className="admin-input"
-                placeholder="/images/farm-beware.png"
+                placeholder="/images/nama-proyek.png atau https://res.cloudinary.com/.../video/upload/..."
                 value={form.coverImageUrl}
-                onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
+                onChange={(e) => {
+                  setPreviewBroken(false);
+                  setForm({ ...form, coverImageUrl: e.target.value });
+                }}
               />
               <small className="admin-field__hint">
-                Taruh file gambar di <code>public/images/</code> lalu isi <code>/images/nama-file.png</code>.
+                Rekomendasi rasio <strong>16:9</strong> — Featured memakai <code>contain</code>, Grid memakai <code>cover</code> (1.8), dan Timeline memakai poster (<code>~1.42:1</code>). Simpan gambar di <code>public/images/</code> atau gunakan URL video Cloudinary (<code>.mp4</code>/<code>.webm</code>).
               </small>
             </label>
             <label className="admin-field">
-              <span>Peran (Studi Kasus)</span>
+              <span>Detik Poster Video (Cloudinary, opsional)</span>
               <input
+                type="number"
+                min={0}
+                max={600}
+                step={1}
                 className="admin-input"
-                placeholder="Game Developer & Designer"
-                value={form.caseStudyRole}
-                onChange={(e) => setForm({ ...form, caseStudyRole: e.target.value })}
+                placeholder={coverIsVideo ? `otomatis (${defaultOffsetSeconds})` : "0–600"}
+                value={form.posterOffsetSeconds}
+                onChange={(e) => setForm({ ...form, posterOffsetSeconds: e.target.value })}
               />
+              <small className="admin-field__hint">
+                {coverIsVideo
+                  ? `Angka bulat 0–600 detik. Kosong = otomatis (${effectiveOffsetLabel}).`
+                  : "Berlaku untuk URL video Cloudinary (kosongkan bila memakai gambar/placeholder)."}
+              </small>
             </label>
+            <div className="admin-field admin-field--full admin-media-preview">
+              <div className="admin-media-preview__head">
+                <strong>Preview Cover</strong>
+                <span className="admin-pill">
+                  {coverMediaType}
+                  {coverIsVideo && posterPreviewUrl ? ` · ${effectiveOffsetLabel}` : ""}
+                </span>
+              </div>
+              <div className="admin-media-preview__grid">
+                <div className="admin-media-preview__item">
+                  <div className="admin-media-preview__frame">
+                    {trimmedCoverUrl && !previewBroken ? (
+                      coverIsVideo ? (
+                        <ProjectCoverMedia
+                          src={trimmedCoverUrl}
+                          alt={form.title || "Preview cover"}
+                          fit="contain"
+                          posterOffsetSeconds={previewOffset}
+                        />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={trimmedCoverUrl}
+                          alt={form.title || "Preview cover"}
+                          onError={() => setPreviewBroken(true)}
+                        />
+                      )
+                    ) : (
+                      <ProjectPlaceholderCover
+                        title={form.title || "Preview Proyek"}
+                        category={form.category}
+                        year={form.year}
+                        slug={form.slug || "preview"}
+                        variant="compact"
+                      />
+                    )}
+                  </div>
+                  <small>
+                    {trimmedCoverUrl
+                      ? coverIsVideo
+                        ? "Video Preview (16:9 contain)"
+                        : "Image Preview (16:9 contain)"
+                      : "Placeholder Fallback (mengikuti Kategori)"}
+                  </small>
+                </div>
+                {coverIsVideo && posterPreviewUrl && (
+                  <div className="admin-media-preview__item">
+                    <div className="admin-media-preview__frame">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={posterPreviewUrl}
+                        alt={`Poster frame ${effectiveOffsetLabel}`}
+                        onError={() => setPreviewBroken(true)}
+                      />
+                    </div>
+                    <small>Poster Cloudinary ({effectiveOffsetLabel})</small>
+                  </div>
+                )}
+              </div>
+              {previewBroken && (
+                <p className="admin-media-preview__error">
+                  URL cover atau poster gagal dimuat. Periksa kembali path/URL media di atas.
+                </p>
+              )}
+            </div>
             <label className="admin-field">
               <span>Konteks Proyek (opsional)</span>
               <select
                 className="admin-input"
                 value={form.projectContext}
-                onChange={(e) =>
-                  setForm({ ...form, projectContext: e.target.value as ProjectContext })
-                }
+                onChange={(e) => {
+                  const nextContext = e.target.value as ProjectContext;
+                  const keepPartner = hasPartnerContext(nextContext);
+                  setForm({
+                    ...form,
+                    projectContext: nextContext,
+                    ...(keepPartner
+                      ? {}
+                      : {
+                          partnerName: "",
+                          partnerUrl: "",
+                          enPartnerName: "",
+                          idPartnerName: "",
+                        }),
+                  });
+                }}
               >
                 <option value="">Kosong / Tidak ditampilkan</option>
                 <option value="independent">Mandiri</option>
@@ -356,64 +622,164 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               </select>
             </label>
             {hasPartnerContext(form.projectContext) && (
-              <>
-                <label className="admin-field">
-                  <span>Nama Instansi / Mitra (opsional)</span>
-                  <input
-                    className="admin-input"
-                    placeholder="Contoh: PT Ranata Digital"
-                    value={form.partnerName}
-                    onChange={(e) => setForm({ ...form, partnerName: e.target.value })}
-                  />
-                </label>
-                <label className="admin-field">
-                  <span>URL Mitra (opsional)</span>
-                  <input
-                    className="admin-input"
-                    placeholder="https://contoh-mitra.com"
-                    value={form.partnerUrl}
-                    onChange={(e) => setForm({ ...form, partnerUrl: e.target.value })}
-                  />
-                  <small className="admin-field__hint">
-                    Hanya tampil sebagai tautan jika Nama Mitra juga diisi.
-                  </small>
-                </label>
-              </>
+              <label className="admin-field">
+                <span>URL Mitra (opsional)</span>
+                <input
+                  className="admin-input"
+                  placeholder="https://contoh-mitra.com"
+                  value={form.partnerUrl}
+                  onChange={(e) => setForm({ ...form, partnerUrl: e.target.value })}
+                />
+                <small className="admin-field__hint">
+                  Hanya tampil sebagai tautan jika Nama Mitra juga diisi.
+                </small>
+              </label>
             )}
-            <label className="admin-field">
+            <label className="admin-field admin-field--full">
               <span>URL Galeri (pisahkan koma)</span>
               <input
                 className="admin-input"
-                placeholder="/api/media/projects/shot1.png, ..."
+                placeholder="/images/shot1.png, https://..."
                 value={form.gallery}
                 onChange={(e) => setForm({ ...form, gallery: e.target.value })}
               />
+              <small className="admin-field__hint">
+                Upload R2 nonaktif — gunakan <code>/images/shot1.png</code> (folder <code>public/images/</code>) atau URL HTTPS publik.
+              </small>
             </label>
+            <div className="admin-field admin-field--full">
+              <label className="admin-checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.featured}
+                  onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+                />
+                <span>Tampilkan sebagai Featured Project di halaman utama</span>
+              </label>
+              <small className="admin-field__hint">
+                {otherFeatured
+                  ? `Maksimal 1 proyek unggulan aktif. Mencentang opsi ini akan menggantikan "${otherFeatured.title}".`
+                  : "Maksimal 1 proyek unggulan aktif ditampilkan di halaman utama."}
+              </small>
+            </div>
+
+            <div className="admin-field admin-field--full">
+              <LocaleTabs
+                activeLocale={activeLocale}
+                onChange={setActiveLocale}
+                enStatus={form.enDescription.trim() ? "Terisi" : "Fallback"}
+                idStatus={form.idDescription.trim() ? "Terisi" : "Fallback"}
+                note="Tab aktif langsung mengedit teks EN/ID yang tampil di situs publik tanpa menghapus bahasa lainnya. Kosongkan field untuk fallback ke teks utama."
+              />
+            </div>
+
             <label className="admin-field admin-field--full">
-              <span>Tantangan (Studi Kasus)</span>
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Description · EN *" : "Deskripsi · ID *"}</span>
+                {isOverride(isEn ? form.enDescription : form.idDescription, form.description) && (
+                  <span className="admin-field__badge">Override</span>
+                )}
+              </span>
               <textarea
                 className="admin-input"
-                rows={2}
-                value={form.caseStudyChallenge}
-                onChange={(e) => setForm({ ...form, caseStudyChallenge: e.target.value })}
+                rows={3}
+                placeholder={form.description}
+                value={isEn ? form.enDescription : form.idDescription}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enDescription: e.target.value }
+                      : { ...form, idDescription: e.target.value },
+                  )
+                }
               />
             </label>
-            <label className="admin-field admin-field--full">
-              <span>Solusi (Studi Kasus)</span>
-              <textarea
-                className="admin-input"
-                rows={2}
-                value={form.caseStudySolution}
-                onChange={(e) => setForm({ ...form, caseStudySolution: e.target.value })}
-              />
-            </label>
-            <label className="admin-checkbox admin-field--full">
+            <label className="admin-field">
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Role · EN (Case Study)" : "Peran · ID (Studi Kasus)"}</span>
+                {isOverride(isEn ? form.enRole : form.idRole, form.caseStudyRole) && (
+                  <span className="admin-field__badge">Override</span>
+                )}
+              </span>
               <input
-                type="checkbox"
-                checked={form.featured}
-                onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+                className="admin-input"
+                placeholder={form.caseStudyRole || "Game Developer & Designer"}
+                value={isEn ? form.enRole : form.idRole}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enRole: e.target.value }
+                      : { ...form, idRole: e.target.value },
+                  )
+                }
               />
-              <span>Tampilkan sebagai Featured Project di halaman utama</span>
+            </label>
+            {hasPartnerContext(form.projectContext) && (
+              <label className="admin-field">
+                <span className="admin-field__label-row">
+                  <span>{isEn ? "Partner Name · EN (opsional)" : "Nama Mitra · ID (opsional)"}</span>
+                  {isOverride(
+                    isEn ? form.enPartnerName : form.idPartnerName,
+                    form.partnerName,
+                  ) && <span className="admin-field__badge">Override</span>}
+                </span>
+                <input
+                  className="admin-input"
+                  placeholder={form.partnerName || "Contoh: PT Ranata Digital"}
+                  value={isEn ? form.enPartnerName : form.idPartnerName}
+                  onChange={(e) =>
+                    setForm(
+                      isEn
+                        ? { ...form, enPartnerName: e.target.value }
+                        : { ...form, idPartnerName: e.target.value },
+                    )
+                  }
+                />
+              </label>
+            )}
+            <label className="admin-field admin-field--full">
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Challenge · EN (Case Study)" : "Tantangan · ID (Studi Kasus)"}</span>
+                {isOverride(
+                  isEn ? form.enChallenge : form.idChallenge,
+                  form.caseStudyChallenge,
+                ) && <span className="admin-field__badge">Override</span>}
+              </span>
+              <textarea
+                className="admin-input"
+                rows={2}
+                placeholder={form.caseStudyChallenge}
+                value={isEn ? form.enChallenge : form.idChallenge}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enChallenge: e.target.value }
+                      : { ...form, idChallenge: e.target.value },
+                  )
+                }
+              />
+            </label>
+            <label className="admin-field admin-field--full">
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Solution · EN (Case Study)" : "Solusi · ID (Studi Kasus)"}</span>
+                {isOverride(
+                  isEn ? form.enSolution : form.idSolution,
+                  form.caseStudySolution,
+                ) && <span className="admin-field__badge">Override</span>}
+              </span>
+              <textarea
+                className="admin-input"
+                rows={2}
+                placeholder={form.caseStudySolution}
+                value={isEn ? form.enSolution : form.idSolution}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enSolution: e.target.value }
+                      : { ...form, idSolution: e.target.value },
+                  )
+                }
+              />
             </label>
           </div>
 
@@ -431,6 +797,10 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
             <div className="admin-row-card__body">
               <div className="admin-row-card__meta">
                 <span className="admin-pill">{project.category}</span>
+                <span className="admin-pill">{mediaTypeLabel(project.coverImageUrl)}</span>
+                <span className="admin-pill">
+                  {getProjectStageLabel(project.developmentStage, "id")}
+                </span>
                 {project.projectContext && (
                   <span className="admin-pill">
                     {getProjectContextLabel(project.projectContext, "id")}
@@ -450,10 +820,22 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               <p>{project.description}</p>
             </div>
             <div className="admin-row-card__actions">
+              <a
+                className="button button--secondary"
+                href={`/projects/${project.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                title={`Lihat halaman proyek ${project.title}`}
+              >
+                <ArrowUpRight size={15} aria-hidden="true" /> Lihat
+              </a>
               <button
                 type="button"
                 className="button button--secondary"
-                onClick={() => setForm(toFormState(project))}
+                onClick={() => {
+                  setPreviewBroken(false);
+                  setForm(toFormState(project));
+                }}
               >
                 <Pencil size={15} aria-hidden="true" /> Edit
               </button>

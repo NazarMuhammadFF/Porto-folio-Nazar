@@ -1,10 +1,26 @@
 import { getOptionalDb } from "../../../db";
 import * as schema from "../../../db/schema";
-import { createRateLimiter, sanitizeContactPayload } from "../../../lib/contact-shared";
+import {
+  createRateLimiter,
+  getContactErrorMessage,
+  sanitizeContactPayload,
+  type ContactLocale,
+} from "../../../lib/contact-shared";
+import { parseLocaleCookie } from "../../../lib/i18n-content";
 
 const limiter = createRateLimiter(5, 10 * 60 * 1000);
 
+function resolveRequestLocale(request: Request, body?: unknown): ContactLocale {
+  if (body && typeof body === "object") {
+    const rawLocale = (body as Record<string, unknown>).locale;
+    if (rawLocale === "en" || rawLocale === "id") return rawLocale;
+  }
+  const fromCookie = parseLocaleCookie(request.headers.get("cookie"));
+  return fromCookie ?? "en";
+}
+
 export async function POST(request: Request) {
+  const cookieLocale = resolveRequestLocale(request);
   const clientKey =
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
@@ -12,7 +28,10 @@ export async function POST(request: Request) {
 
   if (!limiter.allow(clientKey)) {
     return Response.json(
-      { error: "Terlalu banyak pesan dikirim. Silakan coba lagi beberapa menit lagi." },
+      {
+        code: "rate_limited",
+        error: getContactErrorMessage("rate_limited", cookieLocale),
+      },
       { status: 429 },
     );
   }
@@ -21,12 +40,22 @@ export async function POST(request: Request) {
   try {
     raw = await request.json();
   } catch {
-    return Response.json({ error: "Payload JSON tidak valid." }, { status: 400 });
+    return Response.json(
+      {
+        code: "invalid_json",
+        error: getContactErrorMessage("invalid_json", cookieLocale),
+      },
+      { status: 400 },
+    );
   }
 
-  const parsed = sanitizeContactPayload(raw);
+  const locale = resolveRequestLocale(request, raw);
+  const parsed = sanitizeContactPayload(raw, locale);
   if (!parsed.ok) {
-    return Response.json({ error: parsed.error }, { status: 400 });
+    return Response.json(
+      { code: parsed.code, error: parsed.error },
+      { status: 400 },
+    );
   }
 
   if (parsed.honeypot) {
@@ -37,8 +66,8 @@ export async function POST(request: Request) {
   if (!db) {
     return Response.json(
       {
-        error:
-          "Penyimpanan pesan belum aktif (D1 belum tersedia). Silakan hubungi via Email atau WhatsApp.",
+        code: "db_unavailable",
+        error: getContactErrorMessage("db_unavailable", locale),
       },
       { status: 503 },
     );
@@ -59,8 +88,8 @@ export async function POST(request: Request) {
   } catch {
     return Response.json(
       {
-        error:
-          "Tabel pesan belum siap di D1. Silakan hubungi sementara via Email atau WhatsApp.",
+        code: "table_not_ready",
+        error: getContactErrorMessage("table_not_ready", locale),
       },
       { status: 503 },
     );

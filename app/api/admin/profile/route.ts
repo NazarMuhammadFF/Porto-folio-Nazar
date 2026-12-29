@@ -10,6 +10,20 @@ import {
   sanitizeStringList,
   sanitizeUrl,
 } from "../../../../lib/admin-validation";
+import {
+  mergeTranslationsJson,
+  parseTranslationsJson,
+  type SiteProfileTranslationFields,
+} from "../../../../lib/i18n-content";
+
+const PROFILE_TRANSLATION_KEYS: readonly SiteProfileTranslationFields[] = [
+  "heroGreeting",
+  "heroHeadline",
+  "heroHighlight",
+  "heroDescription",
+  "aboutText",
+  "statuses",
+];
 
 function mapProfileRow(row?: schema.SiteProfileRow) {
   if (!row) return defaultSiteProfile;
@@ -33,6 +47,7 @@ function mapProfileRow(row?: schema.SiteProfileRow) {
     locationLabel: row.locationLabel,
     statuses,
     sectionOrder: sanitizeSectionOrder(row.sectionOrderJson),
+    translations: parseTranslationsJson<SiteProfileTranslationFields>(row.translationsJson),
     email: row.email,
     phone: row.phone,
     whatsappUrl: row.whatsappUrl,
@@ -75,6 +90,7 @@ export async function PUT(request: Request) {
   const nextSectionOrderJson = hasSectionOrder
     ? JSON.stringify(sanitizeSectionOrder(body.sectionOrder))
     : undefined;
+  const hasTranslations = "translations" in body || "translationsJson" in body;
 
   const values = {
     id: 1,
@@ -88,6 +104,7 @@ export async function PUT(request: Request) {
     locationLabel: sanitizeString(body.locationLabel, 120) || defaultSiteProfile.locationLabel,
     statusesJson: JSON.stringify(sanitizeStringList(body.statuses, 10)),
     sectionOrderJson: nextSectionOrderJson ?? JSON.stringify(defaultSiteProfile.sectionOrder),
+    translationsJson: defaultSiteProfile.translationsJson,
     email: sanitizeString(body.email, 160),
     phone: sanitizeString(body.phone, 60),
     whatsappUrl: sanitizeUrl(body.whatsappUrl),
@@ -100,6 +117,21 @@ export async function PUT(request: Request) {
 
   try {
     const db = getDb();
+    let nextTranslationsJson: string | null | undefined;
+    if (hasTranslations) {
+      const [existing] = await db
+        .select({ translationsJson: schema.siteProfile.translationsJson })
+        .from(schema.siteProfile)
+        .where(eq(schema.siteProfile.id, 1))
+        .limit(1);
+      nextTranslationsJson = mergeTranslationsJson(
+        existing?.translationsJson ?? null,
+        "translations" in body ? body.translations : body.translationsJson,
+        PROFILE_TRANSLATION_KEYS,
+      );
+      values.translationsJson = nextTranslationsJson ?? "";
+    }
+
     const updateSet: Record<string, unknown> = {
       displayName: values.displayName,
       fullName: values.fullName,
@@ -122,10 +154,18 @@ export async function PUT(request: Request) {
     if (nextSectionOrderJson !== undefined) {
       updateSet.sectionOrderJson = nextSectionOrderJson;
     }
+    if (hasTranslations) {
+      updateSet.translationsJson = nextTranslationsJson ?? null;
+    }
 
     const [saved] = await db
       .insert(schema.siteProfile)
-      .values(values)
+      .values({
+        ...values,
+        translationsJson: hasTranslations
+          ? (nextTranslationsJson ?? null)
+          : defaultSiteProfile.translationsJson,
+      })
       .onConflictDoUpdate({
         target: schema.siteProfile.id,
         set: updateSet,
@@ -168,6 +208,7 @@ export async function PATCH(request: Request) {
         locationLabel: defaultSiteProfile.locationLabel,
         statusesJson: JSON.stringify(defaultSiteProfile.statuses),
         sectionOrderJson,
+        translationsJson: defaultSiteProfile.translationsJson,
         email: defaultSiteProfile.email,
         phone: defaultSiteProfile.phone,
         whatsappUrl: defaultSiteProfile.whatsappUrl,

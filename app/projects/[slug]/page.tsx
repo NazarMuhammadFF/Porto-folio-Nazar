@@ -6,8 +6,16 @@ import { Navbar } from "../../../components/layout/Navbar";
 import { Footer } from "../../../components/layout/Footer";
 import { TechnologyBadge } from "../../../components/ui/TechnologyBadge";
 import { ProjectPlaceholderCover } from "../../../components/ui/ProjectPlaceholderCover";
+import { ProjectCoverMedia } from "../../../components/ui/ProjectCoverMedia";
 import { PageViewTracker } from "../../../components/analytics/PageViewTracker";
-import { getProjectContextLabel, hasPartnerContext } from "../../../lib/i18n";
+import {
+  getDictionary,
+  getProjectContextLabel,
+  hasPartnerContext,
+} from "../../../lib/i18n";
+import { pickLocalizedText } from "../../../lib/i18n-content";
+import { getRequestLocale } from "../../../lib/locale-server";
+import { getCoverPreviewImageUrl } from "../../../lib/media";
 import { getProjectBySlug } from "../../../lib/portfolio-repository";
 import { isDraftPreviewActive } from "../../../lib/preview";
 
@@ -18,42 +26,84 @@ type ProjectPageProps = {
 };
 
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const includeDrafts = await isDraftPreviewActive();
+  const [{ slug }, includeDrafts, locale] = await Promise.all([
+    params,
+    isDraftPreviewActive(),
+    getRequestLocale(),
+  ]);
+  const t = getDictionary(locale);
   const { project } = await getProjectBySlug(slug, { includeDrafts });
 
   if (!project) {
-    return { title: "Proyek tidak ditemukan | Nazar Portfolio" };
+    return { title: t.meta.notFoundTitle };
   }
 
+  const description = pickLocalizedText(
+    project.description,
+    project.translations,
+    locale,
+    "description",
+  );
+
   return {
-    title: `${project.title} | Nazar Portfolio`,
-    description: project.description,
+    title: `${project.title} | ${t.meta.siteName}`,
+    description,
     openGraph: {
       title: `${project.title} — ${project.category}`,
-      description: project.description,
+      description,
       type: "article",
-      images: [project.coverImageUrl || "/og.png"],
+      images: [
+        getCoverPreviewImageUrl(project.coverImageUrl, project.posterOffsetSeconds) || "/og.png",
+      ],
     },
   };
 }
 
 export default async function ProjectDetailPage({ params }: ProjectPageProps) {
-  const { slug } = await params;
-  const includeDrafts = await isDraftPreviewActive();
+  const [{ slug }, includeDrafts, locale] = await Promise.all([
+    params,
+    isDraftPreviewActive(),
+    getRequestLocale(),
+  ]);
+  const t = getDictionary(locale);
   const { project, related, profile } = await getProjectBySlug(slug, { includeDrafts });
 
   if (!project) {
     notFound();
   }
 
+  const description = pickLocalizedText(
+    project.description,
+    project.translations,
+    locale,
+    "description",
+  );
+  const role = pickLocalizedText(
+    project.caseStudyRole,
+    project.translations,
+    locale,
+    "caseStudyRole",
+  );
+  const challenge = pickLocalizedText(
+    project.caseStudyChallenge,
+    project.translations,
+    locale,
+    "caseStudyChallenge",
+  );
+  const solution = pickLocalizedText(
+    project.caseStudySolution,
+    project.translations,
+    locale,
+    "caseStudySolution",
+  );
+  const rawPartnerName = hasPartnerContext(project.projectContext) ? project.partnerName : "";
+  const partnerName = rawPartnerName
+    ? pickLocalizedText(rawPartnerName, project.translations, locale, "partnerName")
+    : "";
+
   const hasLiveDemo = Boolean(project.liveDemoUrl && project.liveDemoUrl !== "#");
   const hasRepo = Boolean(project.repositoryUrl && project.repositoryUrl !== "#");
-  const contextLabel = getProjectContextLabel(project.projectContext, "id");
-  const partnerName =
-    hasPartnerContext(project.projectContext) && project.partnerName
-      ? project.partnerName
-      : "";
+  const contextLabel = getProjectContextLabel(project.projectContext, locale);
   const partnerUrl = partnerName && project.partnerUrl ? project.partnerUrl : "";
 
   return (
@@ -61,28 +111,28 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
       {!includeDrafts && <PageViewTracker path={`/projects/${project.slug}`} />}
       {includeDrafts && (
         <div className="preview-draft-banner" role="status">
-          <span>Mode Preview Draft aktif — hanya admin yang melihat konten draft.</span>
-          <Link href="/admin/preview">Kelola Preview</Link>
+          <span>{t.common.draftBanner}</span>
+          <Link href="/admin/preview">{t.common.managePreview}</Link>
         </div>
       )}
       <Navbar profile={profile} />
       <main className="project-detail">
         <div className="container">
           <Link href="/#projects" className="project-detail__back">
-            <ArrowLeft size={16} aria-hidden="true" /> Kembali ke Proyek
+            <ArrowLeft size={16} aria-hidden="true" /> {t.projectDetail.backToProjects}
           </Link>
 
           <header className="project-detail__header">
             <p className="eyebrow">
               {project.category} · {project.year}
-              {project.status === "draft" ? " · DRAFT" : ""}
+              {project.status === "draft" ? ` · ${t.projectDetail.draftBadge}` : ""}
             </p>
             {(contextLabel || partnerName) && (
               <div className="project-detail__context">
                 {contextLabel && <span className="project-context-pill">{contextLabel}</span>}
                 {partnerName && (
                   <span className="project-detail__partner">
-                    Mitra:{" "}
+                    {t.projectDetail.partnerLabel}{" "}
                     {partnerUrl ? (
                       <a
                         className="project-detail__partner-link"
@@ -100,7 +150,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
               </div>
             )}
             <h1>{project.title}</h1>
-            <p className="project-detail__lead">{project.description}</p>
+            <p className="project-detail__lead">{description}</p>
             <div className="badge-list">
               {project.technologies.map((tech) => (
                 <TechnologyBadge key={tech}>{tech}</TechnologyBadge>
@@ -115,7 +165,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Live Demo <ArrowUpRight size={17} aria-hidden="true" />
+                    {t.projectDetail.liveDemo} <ArrowUpRight size={17} aria-hidden="true" />
                   </a>
                 )}
                 {hasRepo && (
@@ -125,7 +175,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <GitBranch size={17} aria-hidden="true" /> Repository
+                    <GitBranch size={17} aria-hidden="true" /> {t.projectDetail.repository}
                   </a>
                 )}
               </div>
@@ -134,8 +184,12 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
           <div className="project-detail__hero">
             {project.coverImageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.coverImageUrl} alt={project.title} className="project-cover-img" />
+              <ProjectCoverMedia
+                src={project.coverImageUrl}
+                alt={project.title}
+                className="project-cover-img"
+                posterOffsetSeconds={project.posterOffsetSeconds}
+              />
             ) : (
               <ProjectPlaceholderCover
                 title={project.title}
@@ -149,33 +203,30 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
           <section className="project-detail__grid">
             <article className="project-detail__card">
-              <h2>Peran</h2>
-              <p>{project.caseStudyRole || `${project.category} Developer & Designer`}</p>
+              <h2>{t.projectDetail.roleHeading}</h2>
+              <p>{role || `${project.category} ${t.projectDetail.fallbackRoleSuffix}`}</p>
             </article>
             <article className="project-detail__card">
-              <h2>Tantangan</h2>
-              <p>
-                {project.caseStudyChallenge ||
-                  "Merancang alur kerja, antarmuka, dan sistem inti yang mudah digunakan sekaligus tetap fleksibel untuk dikembangkan."}
-              </p>
+              <h2>{t.projectDetail.challengeHeading}</h2>
+              <p>{challenge || t.projectDetail.fallbackChallenge}</p>
             </article>
             <article className="project-detail__card">
-              <h2>Solusi</h2>
-              <p>
-                {project.caseStudySolution ||
-                  "Membangun arsitektur modular dengan iterasi cepat berdasarkan kebutuhan pengguna serta evaluasi langsung pada prototipe."}
-              </p>
+              <h2>{t.projectDetail.solutionHeading}</h2>
+              <p>{solution || t.projectDetail.fallbackSolution}</p>
             </article>
           </section>
 
           {project.gallery.length > 0 && (
             <section className="project-detail__gallery">
-              <h2>Galeri Proyek</h2>
+              <h2>{t.projectDetail.galleryHeading}</h2>
               <div className="project-detail__gallery-grid">
                 {project.gallery.map((imageUrl, idx) => (
                   <figure key={`${imageUrl}-${idx}`} className="project-detail__gallery-item">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageUrl} alt={`${project.title} screenshot ${idx + 1}`} />
+                    <img
+                      src={imageUrl}
+                      alt={`${project.title} ${t.projectDetail.screenshotLabel} ${idx + 1}`}
+                    />
                   </figure>
                 ))}
               </div>
@@ -185,27 +236,36 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
           {related.length > 0 && (
             <section className="project-detail__related">
               <div className="project-detail__related-head">
-                <h2>Proyek Lainnya</h2>
-                <Link href="/#projects">Lihat semua</Link>
+                <h2>{t.projectDetail.relatedHeading}</h2>
+                <Link href="/#projects">{t.projectDetail.viewAll}</Link>
               </div>
               <div className="projects__grid">
-                {related.map((item) => (
-                  <article key={item.slug} className="project-card">
-                    <div className="project-card__body">
-                      <div className="project-card__meta">
-                        <span>{item.category}</span>
-                        <span>{item.year}</span>
+                {related.map((item) => {
+                  const itemDescription = pickLocalizedText(
+                    item.description,
+                    item.translations,
+                    locale,
+                    "description",
+                  );
+                  return (
+                    <article key={item.slug} className="project-card">
+                      <div className="project-card__body">
+                        <div className="project-card__meta">
+                          <span>{item.category}</span>
+                          <span>{item.year}</span>
+                        </div>
+                        <h3>{item.title}</h3>
+                        <p>{itemDescription}</p>
+                        <div className="project-card__links">
+                          <Link href={`/projects/${item.slug}`}>
+                            {t.projectDetail.viewCaseStudy}{" "}
+                            <ArrowUpRight size={17} aria-hidden="true" />
+                          </Link>
+                        </div>
                       </div>
-                      <h3>{item.title}</h3>
-                      <p>{item.description}</p>
-                      <div className="project-card__links">
-                        <Link href={`/projects/${item.slug}`}>
-                          Lihat Studi Kasus <ArrowUpRight size={17} aria-hidden="true" />
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             </section>
           )}

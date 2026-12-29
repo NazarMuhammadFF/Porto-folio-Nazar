@@ -2,30 +2,98 @@
 
 import { useState, type FormEvent } from "react";
 import { ImageIcon, Save, Trash2 } from "lucide-react";
+import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
+import type { ContentLocale } from "../../lib/i18n-content";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
+import { HeroNAnatomy } from "../sections/HeroNAnatomy";
+import { LocaleTabs } from "./LocaleTabs";
 
 type ProfileFormProps = {
   initialProfile: SiteProfileData;
   source: "d1" | "fallback";
 };
 
+function strVal(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function listVal(value: unknown): string {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string").join(", ")
+    : "";
+}
+
+function parseListInput(raw: string): string[] {
+  return raw
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function toProfileState(p: SiteProfileData) {
+  return {
+    ...p,
+    statusesText: p.statuses.join(", "),
+    enHeroGreeting: strVal(p.translations?.en?.heroGreeting),
+    enHeroHeadline: strVal(p.translations?.en?.heroHeadline),
+    enHeroHighlight: strVal(p.translations?.en?.heroHighlight),
+    enHeroDescription: strVal(p.translations?.en?.heroDescription),
+    enAboutText: strVal(p.translations?.en?.aboutText),
+    enStatusesText: listVal(p.translations?.en?.statuses),
+    idHeroGreeting: strVal(p.translations?.id?.heroGreeting),
+    idHeroHeadline: strVal(p.translations?.id?.heroHeadline),
+    idHeroHighlight: strVal(p.translations?.id?.heroHighlight),
+    idHeroDescription: strVal(p.translations?.id?.heroDescription),
+    idAboutText: strVal(p.translations?.id?.aboutText),
+    idStatusesText: listVal(p.translations?.id?.statuses),
+  };
+}
+
+function isOverride(localizedValue: string, baseValue: string): boolean {
+  const a = localizedValue.trim();
+  const b = baseValue.trim();
+  return Boolean(a && a !== b);
+}
+
 export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
-  const [profile, setProfile] = useState({
-    ...initialProfile,
-    statusesText: initialProfile.statuses.join(", "),
-  });
+  const [profile, setProfile] = useState(() => toProfileState(initialProfile));
+  const [activeLocale, setActiveLocale] = useState<ContentLocale>("en");
   const [avatarBroken, setAvatarBroken] = useState(false);
   const [previewReveal, setPreviewReveal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
+  const isEn = activeLocale === "en";
   const avatarUrl = (profile.avatarUrl ?? "").trim();
   const hasAvatar = Boolean(avatarUrl && avatarUrl !== "#");
-  const monogram = (profile.displayName || "N").trim().charAt(0).toUpperCase() || "N";
-  const statusChips = profile.statusesText
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const githubIsPlaceholder = isPlaceholderSocialUrl(profile.githubUrl);
+  const linkedinIsPlaceholder = isPlaceholderSocialUrl(profile.linkedinUrl);
+
+  const activeHeroGreeting = isEn ? profile.enHeroGreeting : profile.idHeroGreeting;
+  const activeHeroHeadline = isEn ? profile.enHeroHeadline : profile.idHeroHeadline;
+  const activeHeroHighlight = isEn ? profile.enHeroHighlight : profile.idHeroHighlight;
+  const activeHeroDescription = isEn ? profile.enHeroDescription : profile.idHeroDescription;
+  const activeAboutText = isEn ? profile.enAboutText : profile.idAboutText;
+  const activeStatusesText = isEn ? profile.enStatusesText : profile.idStatusesText;
+
+  const statusChips = parseListInput(activeStatusesText || profile.statusesText);
+
+  const enFilled = [
+    profile.enHeroGreeting,
+    profile.enHeroHeadline,
+    profile.enHeroHighlight,
+    profile.enHeroDescription,
+    profile.enAboutText,
+    profile.enStatusesText,
+  ].filter((v) => v.trim()).length;
+  const idFilled = [
+    profile.idHeroGreeting,
+    profile.idHeroHeadline,
+    profile.idHeroHighlight,
+    profile.idHeroDescription,
+    profile.idAboutText,
+    profile.idStatusesText,
+  ].filter((v) => v.trim()).length;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,13 +107,31 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
         body: JSON.stringify({
           displayName: profile.displayName,
           fullName: profile.fullName,
-          heroGreeting: profile.heroGreeting,
-          heroHeadline: profile.heroHeadline,
-          heroHighlight: profile.heroHighlight,
-          heroDescription: profile.heroDescription,
-          aboutText: profile.aboutText,
+          heroGreeting:
+            profile.enHeroGreeting.trim() ||
+            profile.idHeroGreeting.trim() ||
+            profile.heroGreeting,
+          heroHeadline:
+            profile.enHeroHeadline.trim() ||
+            profile.idHeroHeadline.trim() ||
+            profile.heroHeadline,
+          heroHighlight:
+            profile.enHeroHighlight.trim() ||
+            profile.idHeroHighlight.trim() ||
+            profile.heroHighlight,
+          heroDescription:
+            profile.idHeroDescription.trim() ||
+            profile.enHeroDescription.trim() ||
+            profile.heroDescription,
+          aboutText:
+            profile.idAboutText.trim() ||
+            profile.enAboutText.trim() ||
+            profile.aboutText,
           locationLabel: profile.locationLabel,
-          statuses: profile.statusesText,
+          statuses:
+            profile.enStatusesText.trim() ||
+            profile.idStatusesText.trim() ||
+            profile.statusesText,
           email: profile.email,
           phone: profile.phone,
           whatsappUrl: profile.whatsappUrl,
@@ -53,6 +139,24 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
           linkedinUrl: profile.linkedinUrl,
           cvUrl: profile.cvUrl,
           avatarUrl,
+          translations: {
+            en: {
+              heroGreeting: profile.enHeroGreeting,
+              heroHeadline: profile.enHeroHeadline,
+              heroHighlight: profile.enHeroHighlight,
+              heroDescription: profile.enHeroDescription,
+              aboutText: profile.enAboutText,
+              statuses: parseListInput(profile.enStatusesText),
+            },
+            id: {
+              heroGreeting: profile.idHeroGreeting,
+              heroHeadline: profile.idHeroHeadline,
+              heroHighlight: profile.idHeroHighlight,
+              heroDescription: profile.idHeroDescription,
+              aboutText: profile.idAboutText,
+              statuses: parseListInput(profile.idStatusesText),
+            },
+          },
         }),
       });
       const data = (await response.json()) as { profile?: SiteProfileData; error?: string };
@@ -60,10 +164,7 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
         setFeedback({ type: "error", text: data.error ?? "Gagal menyimpan profil." });
         return;
       }
-      setProfile({
-        ...data.profile,
-        statusesText: data.profile.statuses.join(", "),
-      });
+      setProfile(toProfileState(data.profile));
       setAvatarBroken(false);
       setFeedback({ type: "ok", text: "Profil, foto Hero & kontak berhasil disimpan." });
     } catch {
@@ -95,11 +196,19 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
       )}
 
       <form className="profile-form-stack" onSubmit={handleSubmit}>
+        <LocaleTabs
+          activeLocale={activeLocale}
+          onChange={setActiveLocale}
+          enStatus={`${enFilled}/6`}
+          idStatus={`${idFilled}/6`}
+          note="Tab aktif langsung mengedit teks yang tampil di landing page untuk bahasa tersebut tanpa menimpa bahasa lain. Kosongkan field bila ingin memakai fallback kolom utama."
+        />
+
         <section className="admin-panel profile-card">
           <div className="profile-card__head">
             <div>
               <h2>Identitas & Card Hero</h2>
-              <p>Atur sapaan utama serta foto yang terungkap saat kartu Hero di-hover.</p>
+              <p>Atur sapaan utama serta foto yang terungkap lewat pixel mosaic &amp; idle auto-peek di kartu Hero.</p>
             </div>
           </div>
 
@@ -122,36 +231,84 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
                 />
               </label>
               <label className="admin-field">
-                <span>Sapaan Hero</span>
+                <span className="admin-field__label-row">
+                  <span>{isEn ? "Sapaan Hero (EN)" : "Sapaan Hero (ID)"}</span>
+                  {isOverride(activeHeroGreeting, profile.heroGreeting) && (
+                    <span className="admin-field__badge">Override</span>
+                  )}
+                </span>
                 <input
                   className="admin-input"
-                  value={profile.heroGreeting}
-                  onChange={(e) => setProfile({ ...profile, heroGreeting: e.target.value })}
+                  placeholder={profile.heroGreeting}
+                  value={activeHeroGreeting}
+                  onChange={(e) =>
+                    setProfile(
+                      isEn
+                        ? { ...profile, enHeroGreeting: e.target.value }
+                        : { ...profile, idHeroGreeting: e.target.value },
+                    )
+                  }
                 />
               </label>
               <label className="admin-field">
-                <span>Headline Hero</span>
+                <span className="admin-field__label-row">
+                  <span>{isEn ? "Headline Hero (EN)" : "Headline Hero (ID)"}</span>
+                  {isOverride(activeHeroHeadline, profile.heroHeadline) && (
+                    <span className="admin-field__badge">Override</span>
+                  )}
+                </span>
                 <input
                   className="admin-input"
-                  value={profile.heroHeadline}
-                  onChange={(e) => setProfile({ ...profile, heroHeadline: e.target.value })}
+                  placeholder={profile.heroHeadline}
+                  value={activeHeroHeadline}
+                  onChange={(e) =>
+                    setProfile(
+                      isEn
+                        ? { ...profile, enHeroHeadline: e.target.value }
+                        : { ...profile, idHeroHeadline: e.target.value },
+                    )
+                  }
                 />
               </label>
               <label className="admin-field admin-field--full">
-                <span>Highlight Hero</span>
+                <span className="admin-field__label-row">
+                  <span>{isEn ? "Highlight Hero (EN)" : "Highlight Hero (ID)"}</span>
+                  {isOverride(activeHeroHighlight, profile.heroHighlight) && (
+                    <span className="admin-field__badge">Override</span>
+                  )}
+                </span>
                 <input
                   className="admin-input"
-                  value={profile.heroHighlight}
-                  onChange={(e) => setProfile({ ...profile, heroHighlight: e.target.value })}
+                  placeholder={profile.heroHighlight}
+                  value={activeHeroHighlight}
+                  onChange={(e) =>
+                    setProfile(
+                      isEn
+                        ? { ...profile, enHeroHighlight: e.target.value }
+                        : { ...profile, idHeroHighlight: e.target.value },
+                    )
+                  }
                 />
               </label>
               <label className="admin-field admin-field--full">
-                <span>Deskripsi Hero</span>
+                <span className="admin-field__label-row">
+                  <span>{isEn ? "Deskripsi Hero (EN)" : "Deskripsi Hero (ID)"}</span>
+                  {isOverride(activeHeroDescription, profile.heroDescription) && (
+                    <span className="admin-field__badge">Override</span>
+                  )}
+                </span>
                 <textarea
                   className="admin-input"
                   rows={3}
-                  value={profile.heroDescription}
-                  onChange={(e) => setProfile({ ...profile, heroDescription: e.target.value })}
+                  placeholder={profile.heroDescription}
+                  value={activeHeroDescription}
+                  onChange={(e) =>
+                    setProfile(
+                      isEn
+                        ? { ...profile, enHeroDescription: e.target.value }
+                        : { ...profile, idHeroDescription: e.target.value },
+                    )
+                  }
                 />
               </label>
             </div>
@@ -175,7 +332,7 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
                     ? "Error"
                     : hasAvatar
                       ? "Aktif"
-                      : "Monogram"}
+                      : "Default 2D N"}
                 </span>
               </div>
 
@@ -188,11 +345,23 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
                 }}
                 onMouseLeave={() => setPreviewReveal(false)}
               >
-                <div className="profile-avatar-preview__monogram" aria-hidden="true">
-                  <strong>{monogram}</strong>
-                  {!hasAvatar && <span>Tampil monogram default</span>}
-                  {avatarBroken && <span>URL foto gagal dimuat</span>}
-                </div>
+                {avatarBroken ? (
+                  <div className="profile-avatar-preview__monogram" aria-hidden="true">
+                    <span>URL foto gagal dimuat</span>
+                  </div>
+                ) : (
+                  <div className="profile-avatar-preview__anatomy" aria-hidden="true">
+                    <HeroNAnatomy
+                      active={hasAvatar && previewReveal}
+                      hasPhoto={hasAvatar}
+                    />
+                  </div>
+                )}
+                {!hasAvatar && !avatarBroken && (
+                  <span className="profile-avatar-preview__caption">
+                    Ilustrasi teknis 2D <code>N</code>
+                  </span>
+                )}
                 {hasAvatar && !avatarBroken && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -240,7 +409,8 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
                 <small className="admin-field__hint">
                   Simpan file di <code>public/images/</code> lalu isi{" "}
                   <code>/images/nama-file.png</code>, atau tempel URL gambar HTTPS
-                  publik. Foto terungkap dari tengah saat kartu Hero di-hover.
+                  publik. Saat kosong, tampil ilustrasi teknis 2D <code>N</code>. Saat
+                  foto diisi, foto terungkap lewat efek <strong>pixel mosaic &amp; idle auto-peek</strong> (serta hover/fokus).
                 </small>
               </label>
 
@@ -279,11 +449,27 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
               />
             </label>
             <label className="admin-field">
-              <span>Status Chips (pisahkan koma)</span>
+              <span className="admin-field__label-row">
+                <span>
+                  {isEn
+                    ? "Status Chips · EN (pisahkan koma)"
+                    : "Status Chips · ID (pisahkan koma)"}
+                </span>
+                {isOverride(activeStatusesText, profile.statusesText) && (
+                  <span className="admin-field__badge">Override</span>
+                )}
+              </span>
               <input
                 className="admin-input"
-                value={profile.statusesText}
-                onChange={(e) => setProfile({ ...profile, statusesText: e.target.value })}
+                placeholder={profile.statusesText}
+                value={activeStatusesText}
+                onChange={(e) =>
+                  setProfile(
+                    isEn
+                      ? { ...profile, enStatusesText: e.target.value }
+                      : { ...profile, idStatusesText: e.target.value },
+                  )
+                }
               />
             </label>
             {statusChips.length > 0 && (
@@ -296,12 +482,28 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
               </div>
             )}
             <label className="admin-field admin-field--full">
-              <span>Deskripsi Tentang Saya (About)</span>
+              <span className="admin-field__label-row">
+                <span>
+                  {isEn
+                    ? "Deskripsi Tentang Saya · EN (About)"
+                    : "Deskripsi Tentang Saya · ID (About)"}
+                </span>
+                {isOverride(activeAboutText, profile.aboutText) && (
+                  <span className="admin-field__badge">Override</span>
+                )}
+              </span>
               <textarea
                 className="admin-input"
                 rows={3}
-                value={profile.aboutText}
-                onChange={(e) => setProfile({ ...profile, aboutText: e.target.value })}
+                placeholder={profile.aboutText}
+                value={activeAboutText}
+                onChange={(e) =>
+                  setProfile(
+                    isEn
+                      ? { ...profile, enAboutText: e.target.value }
+                      : { ...profile, idAboutText: e.target.value },
+                  )
+                }
               />
             </label>
           </div>
@@ -345,17 +547,29 @@ export function ProfileForm({ initialProfile, source }: ProfileFormProps) {
               <span>URL GitHub</span>
               <input
                 className="admin-input"
+                placeholder="https://github.com/username"
                 value={profile.githubUrl}
                 onChange={(e) => setProfile({ ...profile, githubUrl: e.target.value })}
               />
+              {githubIsPlaceholder && (
+                <small className="admin-field__hint email-hint-warning">
+                  Masih kosong atau placeholder root — ikon GitHub disembunyikan di Hero &amp; Footer sampai URL profil lengkap diisi.
+                </small>
+              )}
             </label>
             <label className="admin-field">
               <span>URL LinkedIn</span>
               <input
                 className="admin-input"
+                placeholder="https://linkedin.com/in/username"
                 value={profile.linkedinUrl}
                 onChange={(e) => setProfile({ ...profile, linkedinUrl: e.target.value })}
               />
+              {linkedinIsPlaceholder && (
+                <small className="admin-field__hint email-hint-warning">
+                  Masih kosong atau placeholder root — ikon LinkedIn disembunyikan di Hero &amp; Footer sampai URL profil lengkap diisi.
+                </small>
+              )}
             </label>
             <label className="admin-field">
               <span>URL File CV (PDF / Google Drive)</span>

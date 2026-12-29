@@ -24,7 +24,7 @@ const navItems = [
   { href: "/admin/preview", label: "Live Preview", icon: Eye },
 ];
 
-export function AdminNav() {
+export function AdminNav({ draftPreviewActive = false }: { draftPreviewActive?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -36,6 +36,13 @@ export function AdminNav() {
           <span>CMS Portofolio</span>
         </div>
       </div>
+
+      {draftPreviewActive && (
+        <Link href="/admin/preview" className="admin-sidebar__draft-badge" title="Mode preview draft sedang aktif">
+          <span className="admin-sidebar__draft-dot" aria-hidden="true" />
+          <span>Draft Preview</span>
+        </Link>
+      )}
 
       <nav className="admin-sidebar__nav">
         {navItems.map((item) => {

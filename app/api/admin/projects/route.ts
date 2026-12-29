@@ -1,19 +1,37 @@
-import { asc, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { getDb } from "../../../../db";
 import * as schema from "../../../../db/schema";
 import { requireAdminApi } from "../../../../lib/auth";
+import { hasPartnerContext } from "../../../../lib/i18n";
 import {
   VALID_CATEGORIES,
   VALID_STATUSES,
   VALID_VISUALS,
   d1ErrorResponse,
+  isValidOptionalPosterOffset,
+  sanitizeDevelopmentStage,
+  sanitizePosterOffsetSeconds,
   sanitizeProjectContext,
   sanitizeString,
   sanitizeStringList,
   sanitizeUrl,
+  sanitizeUrlList,
   slugify,
+  stripPartnerFromTranslationsInput,
 } from "../../../../lib/admin-validation";
+import {
+  serializeTranslationsJson,
+  type ProjectTranslationFields,
+} from "../../../../lib/i18n-content";
 import { mapProjectRow } from "../../../../lib/portfolio-repository";
+
+const PROJECT_TRANSLATION_KEYS: readonly ProjectTranslationFields[] = [
+  "description",
+  "caseStudyRole",
+  "caseStudyChallenge",
+  "caseStudySolution",
+  "partnerName",
+];
 
 export async function GET(request: Request) {
   const unauthorized = await requireAdminApi(request);
@@ -66,34 +84,66 @@ export async function POST(request: Request) {
   const sortOrder = Number.isFinite(Number(body.sortOrder)) ? Number(body.sortOrder) : 0;
   const coverImageUrl = sanitizeUrl(body.coverImageUrl) || null;
 
+  if (!isValidOptionalPosterOffset(body.posterOffsetSeconds)) {
+    return Response.json(
+      { error: "Detik poster video harus berupa angka bulat antara 0 sampai 600." },
+      { status: 400 },
+    );
+  }
+  const posterOffsetSeconds = sanitizePosterOffsetSeconds(body.posterOffsetSeconds);
+  const developmentStage = sanitizeDevelopmentStage(body.developmentStage);
+  const projectContext = sanitizeProjectContext(body.projectContext);
+  const keepPartner = hasPartnerContext(projectContext);
+  const rawTranslations = body.translations ?? body.translationsJson;
+  const translationsJson = serializeTranslationsJson(
+    keepPartner ? rawTranslations : stripPartnerFromTranslationsInput(rawTranslations),
+    PROJECT_TRANSLATION_KEYS,
+  );
+  const featured = Boolean(body.featured);
+
+  const values = {
+    slug,
+    title,
+    category,
+    description,
+    year,
+    technologiesJson: JSON.stringify(sanitizeStringList(body.technologies)),
+    repositoryUrl: sanitizeUrl(body.repositoryUrl),
+    liveDemoUrl: sanitizeUrl(body.liveDemoUrl),
+    coverImageUrl,
+    posterOffsetSeconds,
+    visual,
+    developmentStage,
+    caseStudyRole: sanitizeString(body.caseStudyRole, 120),
+    caseStudyChallenge: sanitizeString(body.caseStudyChallenge, 2000),
+    caseStudySolution: sanitizeString(body.caseStudySolution, 2000),
+    projectContext,
+    partnerName: keepPartner ? sanitizeString(body.partnerName, 120) : "",
+    partnerUrl: keepPartner ? sanitizeUrl(body.partnerUrl) : "",
+    translationsJson,
+    galleryJson: JSON.stringify(sanitizeUrlList(body.gallery, 12)),
+    featured,
+    status,
+    sortOrder,
+    updatedAt: sql`CURRENT_TIMESTAMP`,
+  };
+
   try {
     const db = getDb();
-    const [inserted] = await db
-      .insert(schema.projects)
-      .values({
-        slug,
-        title,
-        category,
-        description,
-        year,
-        technologiesJson: JSON.stringify(sanitizeStringList(body.technologies)),
-        repositoryUrl: sanitizeUrl(body.repositoryUrl),
-        liveDemoUrl: sanitizeUrl(body.liveDemoUrl),
-        coverImageUrl,
-        visual,
-        caseStudyRole: sanitizeString(body.caseStudyRole, 120),
-        caseStudyChallenge: sanitizeString(body.caseStudyChallenge, 2000),
-        caseStudySolution: sanitizeString(body.caseStudySolution, 2000),
-        projectContext: sanitizeProjectContext(body.projectContext),
-        partnerName: sanitizeString(body.partnerName, 120),
-        partnerUrl: sanitizeUrl(body.partnerUrl),
-        galleryJson: JSON.stringify(sanitizeStringList(body.gallery, 12)),
-        featured: Boolean(body.featured),
-        status,
-        sortOrder,
-        updatedAt: sql`CURRENT_TIMESTAMP`,
-      })
-      .returning();
+    let inserted: schema.ProjectRow;
+    if (featured) {
+      const [, insertedRows] = await db.batch([
+        db
+          .update(schema.projects)
+          .set({ featured: false, updatedAt: sql`CURRENT_TIMESTAMP` })
+          .where(eq(schema.projects.featured, true)),
+        db.insert(schema.projects).values(values).returning(),
+      ]);
+      inserted = insertedRows[0];
+    } else {
+      const rows = await db.insert(schema.projects).values(values).returning();
+      inserted = rows[0];
+    }
 
     return Response.json({ project: mapProjectRow(inserted) }, { status: 201 });
   } catch (error) {

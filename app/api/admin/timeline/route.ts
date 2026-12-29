@@ -8,7 +8,17 @@ import {
   sanitizeTimelineKind,
   sanitizeUrl,
 } from "../../../../lib/admin-validation";
+import {
+  serializeTranslationsJson,
+  type TimelineTranslationFields,
+} from "../../../../lib/i18n-content";
 import { mapTimelineRow } from "../../../../lib/portfolio-repository";
+
+const TIMELINE_TRANSLATION_KEYS: readonly TimelineTranslationFields[] = [
+  "title",
+  "organization",
+  "description",
+];
 
 export async function GET(request: Request) {
   const unauthorized = await requireAdminApi(request);
@@ -57,6 +67,11 @@ export async function POST(request: Request) {
         description: sanitizeString(body.description, 500),
         previewImageUrl: sanitizeUrl(body.previewImageUrl) || null,
         linkUrl: sanitizeUrl(body.linkUrl),
+        translationsJson: serializeTranslationsJson(
+          body.translations ?? body.translationsJson,
+          TIMELINE_TRANSLATION_KEYS,
+          500,
+        ),
         sortOrder,
         updatedAt: sql`CURRENT_TIMESTAMP`,
       })

@@ -40,7 +40,7 @@ Runtime lokal `vinext dev` (Cloudflare Workers / Miniflare) membaca secret dari 
    ADMIN_PASSWORD_HASH=pbkdf2$...
    ADMIN_SESSION_SECRET=<string-acak-minimal-32-karakter>
    ```
-3. Restart `npm run dev`, lalu buka `http://localhost:3000/admin`.
+3. Restart `npm run dev`, lalu buka `http://localhost:3040/admin`.
 
 ### Database D1 & Storage R2
 
@@ -65,9 +65,9 @@ Proyek ini **tidak** menggunakan `wrangler.jsonc`; binding dikelola lewat `.open
 
 ## Perintah Kerja
 
-- `npm run dev` — Jalankan server development lokal
+- `npm run dev` — Jalankan server development lokal (port default `3040` → `http://localhost:3040`)
 - `npm run build` — Build produksi (`vinext build`)
-- `npm run start` — Jalankan hasil build (`vinext start`)
+- `npm run start` — Jalankan hasil build (`vinext start`, port default `3040`)
 - `npm test` — Build produksi lalu jalankan seluruh test suite (`node --test`)
 - `npm run lint` — Cek ESLint
 - `npm run db:generate` — Generate migrasi Drizzle setelah mengubah `db/schema.ts`

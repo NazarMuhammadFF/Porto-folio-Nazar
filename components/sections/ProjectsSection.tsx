@@ -11,11 +11,14 @@ import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { TechnologyBadge } from "../ui/TechnologyBadge";
 import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
+import { ProjectCoverMedia } from "../ui/ProjectCoverMedia";
 import { usePreferences } from "../providers/PreferencesProvider";
 import {
   getProjectContextLabel,
   getProjectContextSearchTerms,
+  hasPartnerContext,
 } from "../../lib/i18n";
+import { pickLocalizedText } from "../../lib/i18n-content";
 
 type ProjectItem = Project & { coverImageUrl?: string | null };
 
@@ -37,12 +40,26 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
     if (!matchesCategory) return false;
     if (!normalizedQuery) return true;
 
+    const localizedDescription = pickLocalizedText(
+      project.description,
+      project.translations,
+      locale,
+      "description",
+    );
+    const includePartner = hasPartnerContext(project.projectContext);
+    const partnerName = includePartner ? (project.partnerName ?? "") : "";
+    const localizedPartner =
+      includePartner && project.partnerName
+        ? pickLocalizedText(project.partnerName, project.translations, locale, "partnerName")
+        : "";
     const haystack = [
       project.title,
       project.description,
+      localizedDescription,
       project.category,
       ...getProjectContextSearchTerms(project.projectContext),
-      project.partnerName ?? "",
+      partnerName,
+      localizedPartner,
       ...project.technologies,
     ]
       .join(" ")
@@ -86,7 +103,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                   </button>
                 )}
               </div>
-              <div className="project-filters" role="group" aria-label="Filter projects">
+              <div className="project-filters" role="group" aria-label={t.projects.filterAria}>
                 {filters.map((item) => (
                   <button
                     type="button"
@@ -102,7 +119,15 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
             </div>
           </div>
         </Reveal>
-        {visibleProjects.length === 0 ? (
+        {projects.length === 0 ? (
+          <div className="projects-empty" role="status">
+            <p>
+              {locale === "id"
+                ? "Belum ada proyek yang dipublikasikan."
+                : "No published projects yet."}
+            </p>
+          </div>
+        ) : visibleProjects.length === 0 ? (
           <div className="projects-empty" role="status">
             <p>
               {t.projects.emptyPrefix}{" "}
@@ -122,6 +147,12 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
         <motion.div layout={!reducedMotion} className="projects__grid">
           {visibleProjects.map((project, index) => {
             const contextLabel = getProjectContextLabel(project.projectContext, locale);
+            const description = pickLocalizedText(
+              project.description,
+              project.translations,
+              locale,
+              "description",
+            );
             return (
               <motion.article
                 layout={!reducedMotion}
@@ -134,8 +165,12 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                 <div className="project-card__visual" aria-hidden={!project.coverImageUrl}>
                   {project.coverImageUrl ? (
                     <>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={project.coverImageUrl} alt={project.title} className="project-cover-img" />
+                      <ProjectCoverMedia
+                        src={project.coverImageUrl}
+                        alt={project.title}
+                        className="project-cover-img"
+                        posterOffsetSeconds={project.posterOffsetSeconds}
+                      />
                       <span>{project.category}</span>
                     </>
                   ) : (
@@ -166,7 +201,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                       {project.title}
                     </Link>
                   </h3>
-                  <p>{project.description}</p>
+                  <p>{description}</p>
                   <div className="badge-list">
                     {project.technologies.map((technology) => (
                       <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
@@ -184,7 +219,7 @@ export function ProjectsSection({ projects = defaultProjects }: ProjectsSectionP
                         href={project.repositoryUrl}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label={`${project.title} repository`}
+                        aria-label={`${project.title} ${t.common.repositorySuffix}`}
                         onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
                       >
                         <GitBranch size={18} />

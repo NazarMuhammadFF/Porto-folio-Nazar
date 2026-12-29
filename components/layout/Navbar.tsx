@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Download, Globe, Menu, Moon, Sun, X } from "lucide-react";
 import { NAV_SECTION_IDS, sanitizeSectionOrder } from "../../lib/admin-validation";
+import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import type { HomeSectionId } from "../../types/portfolio";
 import { usePreferences } from "../providers/PreferencesProvider";
@@ -47,7 +48,6 @@ export function Navbar({ profile }: NavbarProps) {
     featured: t.nav.projects,
     projects: t.nav.projects,
     process: t.nav.process,
-    tools: t.nav.skills,
     about: t.nav.about,
     contact: t.nav.contact,
   };
@@ -92,10 +92,10 @@ export function Navbar({ profile }: NavbarProps) {
   return (
     <header className={`navbar ${scrolled ? "navbar--scrolled" : ""}`}>
       <div className="navbar__inner">
-        <Link className="wordmark" href={isHome ? "#home" : "/"} aria-label="Nazar, back to home">
-          Nazar<span>.</span>
+        <Link className="wordmark" href={isHome ? "#home" : "/"} aria-label={`${profile?.displayName ?? "Nazar"}, ${t.common.backHome}`}>
+          {profile?.displayName ?? "Nazar"}<span>.</span>
         </Link>
-        <nav className="navbar__links" aria-label="Primary navigation">
+        <nav className="navbar__links" aria-label={t.common.primaryNav}>
           {links.map(([label, id]) => (
             <Link key={id} className={currentActive === id ? "active" : ""} href={getNavHref(id)}>
               {label}
@@ -107,8 +107,8 @@ export function Navbar({ profile }: NavbarProps) {
             type="button"
             className="navbar__pill-btn"
             onClick={toggleLocale}
-            aria-label={locale === "en" ? "Switch language to Indonesian" : "Ganti bahasa ke Inggris"}
-            title={locale === "en" ? "Switch to Bahasa Indonesia" : "Switch to English"}
+            aria-label={t.common.switchLangAria}
+            title={t.common.switchLangTitle}
           >
             <Globe size={14} aria-hidden="true" />
             <span>{locale.toUpperCase()}</span>
@@ -117,8 +117,8 @@ export function Navbar({ profile }: NavbarProps) {
             type="button"
             className="icon-button navbar__theme-btn"
             onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            aria-label={theme === "dark" ? t.common.switchThemeLightAria : t.common.switchThemeDarkAria}
+            title={theme === "dark" ? t.common.lightLabel : t.common.darkLabel}
           >
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -129,6 +129,7 @@ export function Navbar({ profile }: NavbarProps) {
               target={isExternalCv ? "_blank" : undefined}
               rel={isExternalCv ? "noreferrer" : undefined}
               download={isExternalCv ? undefined : true}
+              onClick={() => trackEvent({ eventType: "cv_download", target: "navbar_cv" })}
             >
               <Download size={16} aria-hidden="true" />
               {t.nav.downloadCv}
@@ -138,7 +139,7 @@ export function Navbar({ profile }: NavbarProps) {
         <button
           className="icon-button navbar__menu"
           type="button"
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={menuOpen ? t.common.closeMenu : t.common.openMenu}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((value) => !value)}
         >
@@ -146,7 +147,7 @@ export function Navbar({ profile }: NavbarProps) {
         </button>
       </div>
       {menuOpen && (
-        <nav className="mobile-menu" aria-label="Mobile navigation">
+        <nav className="mobile-menu" aria-label={t.common.mobileNav}>
           {links.map(([label, id]) => (
             <Link key={id} href={getNavHref(id)} onClick={() => setMenuOpen(false)}>
               {label}
@@ -159,7 +160,7 @@ export function Navbar({ profile }: NavbarProps) {
             </button>
             <button type="button" className="navbar__pill-btn" onClick={toggleTheme}>
               {theme === "dark" ? <Sun size={14} /> : <Moon size={14} />}
-              <span>{theme === "dark" ? "Light" : "Dark"}</span>
+              <span>{theme === "dark" ? t.common.lightLabel : t.common.darkLabel}</span>
             </button>
           </div>
           {cvUrl && (
@@ -168,7 +169,10 @@ export function Navbar({ profile }: NavbarProps) {
               target={isExternalCv ? "_blank" : undefined}
               rel={isExternalCv ? "noreferrer" : undefined}
               download={isExternalCv ? undefined : true}
-              onClick={() => setMenuOpen(false)}
+              onClick={() => {
+                trackEvent({ eventType: "cv_download", target: "navbar_mobile_cv" });
+                setMenuOpen(false);
+              }}
             >
               {t.nav.downloadCv}
             </a>

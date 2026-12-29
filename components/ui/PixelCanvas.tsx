@@ -111,6 +111,7 @@ class Pixel {
     this.isIdle = false;
     if (this.counter <= this.revealDelay) {
       this.counter += this.counterStep;
+      if (this.size > 0) this.drawSquare(this.size, this.cellSize);
       return;
     }
     if (this.size < this.cellSize + 1) {

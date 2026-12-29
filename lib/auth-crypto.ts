@@ -4,6 +4,11 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const PBKDF2_PREFIX = "pbkdf2";
 const DEFAULT_PBKDF2_ITERATIONS = 100_000;
 const DERIVED_KEY_BITS = 256;
+const SECRET_ENC_PREFIX = "v1";
+const SECRET_DERIVATION_DOMAIN = "porto-admin-secret:v1:";
+const AES_GCM_IV_BYTES = 12;
+const AES_GCM_TAG_BYTES = 16;
+export const MIN_SESSION_SECRET_LENGTH = 16;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -14,7 +19,7 @@ export type AdminSessionPayload = {
   nonce: string;
 };
 
-function bytesToBase64Url(bytes: Uint8Array): string {
+export function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i]);
@@ -199,4 +204,88 @@ export function safeRedirectPath(value: string | null | undefined, fallback = "/
   } catch {
     return fallback;
   }
+}
+
+async function deriveSecretEncryptionKey(sessionSecret: string): Promise<CryptoKey> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(`${SECRET_DERIVATION_DOMAIN}${sessionSecret}`),
+  );
+  return crypto.subtle.importKey(
+    "raw",
+    digest,
+    { name: "AES-GCM", length: DERIVED_KEY_BITS },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+export async function encryptSecret(
+  plaintext: string,
+  sessionSecret: string,
+): Promise<string> {
+  if (!sessionSecret || sessionSecret.length < MIN_SESSION_SECRET_LENGTH) {
+    throw new Error(
+      `ADMIN_SESSION_SECRET harus minimal ${MIN_SESSION_SECRET_LENGTH} karakter untuk mengenkripsi secret.`,
+    );
+  }
+  if (!plaintext) {
+    throw new Error("Nilai secret yang akan dienkripsi tidak boleh kosong.");
+  }
+
+  const key = await deriveSecretEncryptionKey(sessionSecret);
+  const ivBuffer = new ArrayBuffer(AES_GCM_IV_BYTES);
+  const iv = new Uint8Array(ivBuffer);
+  crypto.getRandomValues(iv);
+
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(plaintext),
+  );
+
+  return `${SECRET_ENC_PREFIX}.${bytesToBase64Url(iv)}.${bytesToBase64Url(new Uint8Array(encrypted))}`;
+}
+
+export async function decryptSecret(
+  payload: string | null | undefined,
+  sessionSecret: string,
+): Promise<string | null> {
+  if (!payload || !sessionSecret || sessionSecret.length < MIN_SESSION_SECRET_LENGTH) {
+    return null;
+  }
+
+  const parts = payload.split(".");
+  if (parts.length !== 3 || parts[0] !== SECRET_ENC_PREFIX) {
+    return null;
+  }
+
+  const iv = base64UrlToBytes(parts[1]);
+  const ciphertext = base64UrlToBytes(parts[2]);
+  if (!iv || iv.length !== AES_GCM_IV_BYTES || !ciphertext || ciphertext.length <= AES_GCM_TAG_BYTES) {
+    return null;
+  }
+
+  try {
+    const key = await deriveSecretEncryptionKey(sessionSecret);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv },
+      key,
+      ciphertext,
+    );
+    return decoder.decode(decrypted);
+  } catch {
+    return null;
+  }
+}
+
+export function maskApiKey(key: string | null | undefined): string {
+  const trimmed = typeof key === "string" ? key.trim() : "";
+  if (!trimmed) return "";
+  if (trimmed.length < 8) return "••••";
+  const last4 = trimmed.slice(-4);
+  if (trimmed.startsWith("re_")) {
+    return `re_••••${last4}`;
+  }
+  return `••••${last4}`;
 }

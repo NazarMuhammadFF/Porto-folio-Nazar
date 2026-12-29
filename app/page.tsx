@@ -7,10 +7,11 @@ import { SkillsSection } from "../components/sections/SkillsSection";
 import { FeaturedProjectSection } from "../components/sections/FeaturedProjectSection";
 import { ProjectsSection } from "../components/sections/ProjectsSection";
 import { ProcessSection } from "../components/sections/ProcessSection";
-import { ToolsSection } from "../components/sections/ToolsSection";
 import { AboutSection } from "../components/sections/AboutSection";
 import { ContactSection } from "../components/sections/ContactSection";
 import { sanitizeSectionOrder } from "../lib/admin-validation";
+import { getDictionary } from "../lib/i18n";
+import { getRequestLocale } from "../lib/locale-server";
 import { getPortfolioData } from "../lib/portfolio-repository";
 import { isDraftPreviewActive } from "../lib/preview";
 import { PageViewTracker } from "../components/analytics/PageViewTracker";
@@ -19,18 +20,29 @@ import type { HomeSectionId } from "../types/portfolio";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const includeDrafts = await isDraftPreviewActive();
+  const [includeDrafts, locale] = await Promise.all([
+    isDraftPreviewActive(),
+    getRequestLocale(),
+  ]);
+  const t = getDictionary(locale);
   const data = await getPortfolioData({ includeDrafts });
   const featuredProject =
     data.projects.find((project) => project.featured) ?? data.projects[0];
   const sectionOrder = sanitizeSectionOrder(data.profile.sectionOrder);
 
   const sections: Record<HomeSectionId, ReactNode> = {
-    skills: <SkillsSection key="skills" skills={data.skills} />,
-    featured: <FeaturedProjectSection key="featured" project={featuredProject} />,
+    skills: (
+      <SkillsSection
+        key="skills"
+        skills={data.skills}
+        toolGroups={data.toolGroups}
+      />
+    ),
+    featured: featuredProject ? (
+      <FeaturedProjectSection key="featured" project={featuredProject} />
+    ) : null,
     projects: <ProjectsSection key="projects" projects={data.projects} />,
     process: <ProcessSection key="process" />,
-    tools: <ToolsSection key="tools" toolGroups={data.toolGroups} />,
     about: (
       <AboutSection
         key="about"
@@ -47,8 +59,8 @@ export default async function Home() {
       {!includeDrafts && <PageViewTracker path="/" />}
       {includeDrafts && (
         <div className="preview-draft-banner" role="status">
-          <span>Mode Preview Draft aktif — hanya admin yang melihat konten draft.</span>
-          <Link href="/admin/preview">Kelola Preview</Link>
+          <span>{t.common.draftBanner}</span>
+          <Link href="/admin/preview">{t.common.managePreview}</Link>
         </div>
       )}
       <Navbar profile={data.profile} />

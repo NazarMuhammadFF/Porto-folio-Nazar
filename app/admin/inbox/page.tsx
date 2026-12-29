@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { getOptionalDb } from "../../../db";
 import * as schema from "../../../db/schema";
 import { requireAdminSession } from "../../../lib/auth";
+import { isDraftPreviewActive } from "../../../lib/preview";
 import { AdminNav } from "../../../components/admin/AdminNav";
 import { InboxManager, type InboxMessage } from "../../../components/admin/InboxManager";
 
@@ -13,6 +14,7 @@ export default async function AdminInboxPage() {
   let source: "d1" | "fallback" = "fallback";
   let messages: InboxMessage[] = [];
   const db = getOptionalDb();
+  const draftPreviewActive = await isDraftPreviewActive();
 
   if (db) {
     try {
@@ -30,7 +32,7 @@ export default async function AdminInboxPage() {
 
   return (
     <div className="admin-layout">
-      <AdminNav />
+      <AdminNav draftPreviewActive={draftPreviewActive} />
       <main className="admin-main">
         <InboxManager initialMessages={messages} source={source} />
       </main>

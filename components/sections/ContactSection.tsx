@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
+import type { ContactErrorCode } from "../../lib/contact-shared";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { Reveal } from "../ui/Reveal";
 import { usePreferences } from "../providers/PreferencesProvider";
@@ -12,7 +13,7 @@ type ContactSectionProps = {
 };
 
 export function ContactSection({ profile }: ContactSectionProps) {
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const phone = profile?.phone || "+62 858-7710-1785";
   const whatsappUrl = profile?.whatsappUrl || "https://wa.me/6285877101785";
@@ -38,20 +39,29 @@ export function ContactSection({ profile }: ContactSectionProps) {
           email: senderEmail,
           body: messageBody,
           website,
+          locale,
         }),
       });
-      const data = (await response.json()) as { ok?: boolean; error?: string };
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        code?: ContactErrorCode;
+      };
       if (!response.ok || !data.ok) {
-        setFeedback({ type: "error", text: data.error ?? "Gagal mengirim pesan." });
+        const localizedError =
+          data.code && data.code in t.contact.errors
+            ? t.contact.errors[data.code]
+            : data.error ?? t.contact.sentErr;
+        setFeedback({ type: "error", text: localizedError });
         return;
       }
       setName("");
       setSenderEmail("");
       setMessageBody("");
-      setFeedback({ type: "ok", text: "Pesan terkirim! Terima kasih sudah menghubungi saya." });
+      setFeedback({ type: "ok", text: t.contact.sentOk });
       trackEvent({ eventType: "contact_click", target: "form" });
     } catch {
-      setFeedback({ type: "error", text: "Koneksi gagal. Silakan coba via Email atau WhatsApp." });
+      setFeedback({ type: "error", text: t.contact.connErr });
     } finally {
       setSending(false);
     }
@@ -112,7 +122,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                   type="email"
                   className="admin-input"
                   name="email"
-                  placeholder="nama@email.com"
+                  placeholder={t.contact.formEmailPlaceholder}
                   value={senderEmail}
                   onChange={(e) => setSenderEmail(e.target.value)}
                   maxLength={160}

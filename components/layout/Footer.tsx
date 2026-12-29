@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUp, BriefcaseBusiness, GitBranch, Mail } from "lucide-react";
+import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
+import { trackEvent } from "../../lib/analytics-client";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
 
@@ -14,8 +16,10 @@ export function Footer({ profile }: FooterProps) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const { t } = usePreferences();
-  const githubUrl = profile?.githubUrl || "https://github.com/";
-  const linkedinUrl = profile?.linkedinUrl || "https://linkedin.com/";
+  const githubUrl = !isPlaceholderSocialUrl(profile?.githubUrl) ? profile!.githubUrl.trim() : null;
+  const linkedinUrl = !isPlaceholderSocialUrl(profile?.linkedinUrl)
+    ? profile!.linkedinUrl.trim()
+    : null;
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const fullName = profile?.fullName || "Nazar Muhammad Fikri Fadillah";
 
@@ -26,15 +30,40 @@ export function Footer({ profile }: FooterProps) {
           {profile?.displayName ?? "Nazar"}<span>.</span>
         </Link>
         <div className="footer__disciplines">
-          <span>Game Development</span>
-          <span>UI/UX Design</span>
-          <span>AI Development</span>
-          <span>Frontend Development</span>
+          {t.footer.disciplines.map((label) => (
+            <span key={label}>{label}</span>
+          ))}
         </div>
         <div className="footer__socials">
-          <a href={githubUrl} aria-label="GitHub" target="_blank" rel="noreferrer"><GitBranch size={18} /></a>
-          <a href={linkedinUrl} aria-label="LinkedIn" target="_blank" rel="noreferrer"><BriefcaseBusiness size={18} /></a>
-          <a href={`mailto:${email}`} aria-label="Email"><Mail size={18} /></a>
+          {githubUrl && (
+            <a
+              href={githubUrl}
+              aria-label="GitHub"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "footer_github" })}
+            >
+              <GitBranch size={18} />
+            </a>
+          )}
+          {linkedinUrl && (
+            <a
+              href={linkedinUrl}
+              aria-label="LinkedIn"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackEvent({ eventType: "contact_click", target: "footer_linkedin" })}
+            >
+              <BriefcaseBusiness size={18} />
+            </a>
+          )}
+          <a
+            href={`mailto:${email}`}
+            aria-label="Email"
+            onClick={() => trackEvent({ eventType: "contact_click", target: "footer_email" })}
+          >
+            <Mail size={18} />
+          </a>
         </div>
       </div>
       <div className="container footer__bottom">

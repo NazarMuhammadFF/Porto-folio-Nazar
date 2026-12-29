@@ -33,6 +33,22 @@ test("validates contact form payload and silently catches honeypot", () => {
   });
 });
 
+test("returns localized validation errors and error codes for EN and ID", () => {
+  const enErr = sanitizeContactPayload({ name: "A", email: "bad", body: "short", locale: "en" });
+  assert.equal(enErr.ok, false);
+  if (!enErr.ok) {
+    assert.equal(enErr.code, "invalid_name");
+    assert.match(enErr.error, /between 2 and 100 characters/i);
+  }
+
+  const idErr = sanitizeContactPayload({ name: "Budi", email: "bad", body: "short", locale: "id" });
+  assert.equal(idErr.ok, false);
+  if (!idErr.ok) {
+    assert.equal(idErr.code, "invalid_email");
+    assert.match(idErr.error, /email tidak valid/i);
+  }
+});
+
 test("enforces basic sliding-window rate limit for contact submissions", () => {
   const limiter = createRateLimiter(2, 10_000);
   assert.equal(limiter.allow("ip-1", 1000), true);

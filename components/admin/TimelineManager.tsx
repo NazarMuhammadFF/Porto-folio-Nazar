@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { getTimelineKindLabel } from "../../lib/i18n";
+import type { ContentLocale } from "../../lib/i18n-content";
 import type { TimelineItem, TimelineItemKind } from "../../types/portfolio";
+import { LocaleTabs } from "./LocaleTabs";
 
 type TimelineManagerProps = {
   initialItems: TimelineItem[];
@@ -20,6 +22,12 @@ type FormState = {
   previewImageUrl: string;
   linkUrl: string;
   sortOrder: number;
+  enTitle: string;
+  enOrganization: string;
+  enDescription: string;
+  idTitle: string;
+  idOrganization: string;
+  idDescription: string;
 };
 
 const emptyForm: FormState = {
@@ -32,7 +40,23 @@ const emptyForm: FormState = {
   previewImageUrl: "",
   linkUrl: "",
   sortOrder: 0,
+  enTitle: "",
+  enOrganization: "",
+  enDescription: "",
+  idTitle: "",
+  idOrganization: "",
+  idDescription: "",
 };
+
+function strVal(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function isOverride(localizedValue: string, baseValue: string): boolean {
+  const a = localizedValue.trim();
+  const b = baseValue.trim();
+  return Boolean(a && a !== b);
+}
 
 function toFormState(item: TimelineItem): FormState {
   return {
@@ -45,30 +69,82 @@ function toFormState(item: TimelineItem): FormState {
     previewImageUrl: item.previewImageUrl ?? "",
     linkUrl: item.linkUrl,
     sortOrder: item.sortOrder,
+    enTitle: strVal(item.translations?.en?.title),
+    enOrganization: strVal(item.translations?.en?.organization),
+    enDescription: strVal(item.translations?.en?.description),
+    idTitle: strVal(item.translations?.id?.title),
+    idOrganization: strVal(item.translations?.id?.organization),
+    idDescription: strVal(item.translations?.id?.description),
   };
 }
 
+function compareYearsDesc(yearA: string, yearB: string): number {
+  const numA = Number.parseInt(yearA, 10);
+  const numB = Number.parseInt(yearB, 10);
+  if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+    return numB - numA;
+  }
+  return yearB.localeCompare(yearA);
+}
+
+function sortTimelineItems(list: TimelineItem[]): TimelineItem[] {
+  return [...list].sort(
+    (a, b) => compareYearsDesc(a.year, b.year) || a.sortOrder - b.sortOrder || a.id - b.id,
+  );
+}
+
 export function TimelineManager({ initialItems, source }: TimelineManagerProps) {
-  const [items, setItems] = useState<TimelineItem[]>(initialItems);
+  const [items, setItems] = useState<TimelineItem[]>(() => sortTimelineItems(initialItems));
   const [form, setForm] = useState<FormState | null>(null);
+  const [activeLocale, setActiveLocale] = useState<ContentLocale>("id");
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  const isEn = activeLocale === "en";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form) return;
+
+    const syncedTitle = form.idTitle.trim() || form.enTitle.trim() || form.title.trim();
+    if (!syncedTitle) {
+      setFeedback({
+        type: "error",
+        text: "Judul wajib diisi minimal pada tab EN atau ID.",
+      });
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
 
     const payload = {
       year: form.year,
       kind: form.kind,
-      title: form.title,
-      organization: form.organization,
-      description: form.description,
+      title: syncedTitle,
+      organization:
+        form.idOrganization.trim() ||
+        form.enOrganization.trim() ||
+        form.organization.trim(),
+      description:
+        form.idDescription.trim() ||
+        form.enDescription.trim() ||
+        form.description.trim(),
       previewImageUrl: form.previewImageUrl,
       linkUrl: form.linkUrl,
       sortOrder: Number(form.sortOrder) || 0,
+      translations: {
+        en: {
+          title: form.enTitle,
+          organization: form.enOrganization,
+          description: form.enDescription,
+        },
+        id: {
+          title: form.idTitle,
+          organization: form.idOrganization,
+          description: form.idDescription,
+        },
+      },
     };
 
     try {
@@ -90,9 +166,7 @@ export function TimelineManager({ initialItems, source }: TimelineManagerProps) 
         const next = form.id
           ? current.map((entry) => (entry.id === saved.id ? saved : entry))
           : [...current, saved];
-        return [...next].sort(
-          (a, b) => b.year.localeCompare(a.year) || a.sortOrder - b.sortOrder || a.id - b.id,
-        );
+        return sortTimelineItems(next);
       });
       setForm(null);
       setFeedback({ type: "ok", text: form.id ? "Item timeline diperbarui." : "Item timeline ditambahkan." });
@@ -188,25 +262,6 @@ export function TimelineManager({ initialItems, source }: TimelineManagerProps) 
                 <option value="education">Pendidikan</option>
               </select>
             </label>
-            <label className="admin-field admin-field--full">
-              <span>Judul *</span>
-              <input
-                className="admin-input"
-                placeholder="UI/UX & Product Design Intern"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                required
-              />
-            </label>
-            <label className="admin-field">
-              <span>Instansi / Organisasi</span>
-              <input
-                className="admin-input"
-                placeholder="Contoh: PT Ranata Digital"
-                value={form.organization}
-                onChange={(e) => setForm({ ...form, organization: e.target.value })}
-              />
-            </label>
             <label className="admin-field">
               <span>Urutan Tampil</span>
               <input
@@ -214,15 +269,6 @@ export function TimelineManager({ initialItems, source }: TimelineManagerProps) 
                 className="admin-input"
                 value={form.sortOrder}
                 onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })}
-              />
-            </label>
-            <label className="admin-field admin-field--full">
-              <span>Deskripsi Singkat (muncul di kartu preview hover)</span>
-              <textarea
-                className="admin-input"
-                rows={2}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
             </label>
             <label className="admin-field">
@@ -237,13 +283,91 @@ export function TimelineManager({ initialItems, source }: TimelineManagerProps) 
                 Kosongkan jika ingin memakai kartu preview tipografis otomatis.
               </small>
             </label>
-            <label className="admin-field">
+            <label className="admin-field admin-field--full">
               <span>URL Tautan (opsional)</span>
               <input
                 className="admin-input"
                 placeholder="https://..."
                 value={form.linkUrl}
                 onChange={(e) => setForm({ ...form, linkUrl: e.target.value })}
+              />
+            </label>
+
+            <div className="admin-field admin-field--full">
+              <LocaleTabs
+                activeLocale={activeLocale}
+                onChange={setActiveLocale}
+                enStatus={form.enTitle.trim() ? "Terisi" : "Fallback"}
+                idStatus={form.idTitle.trim() ? "Terisi" : "Fallback"}
+                note="Tab aktif langsung mengedit teks EN/ID yang tampil di landing page tanpa menimpa bahasa lainnya. Kosongkan field untuk fallback ke teks utama."
+              />
+            </div>
+
+            <label className="admin-field">
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Title · EN *" : "Judul · ID *"}</span>
+                {isOverride(isEn ? form.enTitle : form.idTitle, form.title) && (
+                  <span className="admin-field__badge">Override</span>
+                )}
+              </span>
+              <input
+                className="admin-input"
+                placeholder={form.title || "UI/UX & Product Design Intern"}
+                value={isEn ? form.enTitle : form.idTitle}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enTitle: e.target.value }
+                      : { ...form, idTitle: e.target.value },
+                  )
+                }
+              />
+            </label>
+            <label className="admin-field">
+              <span className="admin-field__label-row">
+                <span>{isEn ? "Organization · EN" : "Instansi / Organisasi · ID"}</span>
+                {isOverride(
+                  isEn ? form.enOrganization : form.idOrganization,
+                  form.organization,
+                ) && <span className="admin-field__badge">Override</span>}
+              </span>
+              <input
+                className="admin-input"
+                placeholder={form.organization || "Contoh: PT Ranata Digital"}
+                value={isEn ? form.enOrganization : form.idOrganization}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enOrganization: e.target.value }
+                      : { ...form, idOrganization: e.target.value },
+                  )
+                }
+              />
+            </label>
+            <label className="admin-field admin-field--full">
+              <span className="admin-field__label-row">
+                <span>
+                  {isEn
+                    ? "Description · EN (hover preview card)"
+                    : "Deskripsi Singkat · ID (kartu preview hover)"}
+                </span>
+                {isOverride(
+                  isEn ? form.enDescription : form.idDescription,
+                  form.description,
+                ) && <span className="admin-field__badge">Override</span>}
+              </span>
+              <textarea
+                className="admin-input"
+                rows={2}
+                placeholder={form.description}
+                value={isEn ? form.enDescription : form.idDescription}
+                onChange={(e) =>
+                  setForm(
+                    isEn
+                      ? { ...form, enDescription: e.target.value }
+                      : { ...form, idDescription: e.target.value },
+                  )
+                }
               />
             </label>
           </div>

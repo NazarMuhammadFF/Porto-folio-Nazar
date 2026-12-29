@@ -1,15 +1,17 @@
 import { requireAdminSession } from "../../lib/auth";
 import { getAnalyticsSummary } from "../../lib/analytics";
 import { getPortfolioData } from "../../lib/portfolio-repository";
+import { isDraftPreviewActive } from "../../lib/preview";
 import { AdminNav } from "../../components/admin/AdminNav";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const session = await requireAdminSession("/admin");
-  const [data, summary] = await Promise.all([
+  const [data, summary, draftPreviewActive] = await Promise.all([
     getPortfolioData({ includeDrafts: true }),
     getAnalyticsSummary(),
+    isDraftPreviewActive(),
   ]);
   const publishedCount = data.projects.filter((p) => p.status === "published").length;
   const draftCount = data.projects.filter((p) => p.status === "draft").length;
@@ -17,7 +19,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="admin-layout">
-      <AdminNav />
+      <AdminNav draftPreviewActive={draftPreviewActive} />
       <main className="admin-main">
         <div className="admin-section">
           <header className="admin-section__top">
@@ -50,7 +52,7 @@ export default async function AdminDashboardPage() {
             <article className="admin-stat-card">
               <span>Tool Groups</span>
               <strong>{data.toolGroups.length}</strong>
-              <small>Kelompok teknologi</small>
+              <small>Badge orbit kartu Disciplines</small>
             </article>
           </section>
 
@@ -86,7 +88,7 @@ export default async function AdminDashboardPage() {
               <article className="admin-stat-card">
                 <span>Download CV</span>
                 <strong>{summary.totalCvDownloads}</strong>
-                <small>Klik tombol CV di Hero</small>
+                <small>Klik tombol CV di Hero &amp; Navbar</small>
               </article>
               <article className="admin-stat-card">
                 <span>Klik Kontak</span>

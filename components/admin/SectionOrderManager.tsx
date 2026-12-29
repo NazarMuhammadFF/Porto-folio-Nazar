@@ -54,11 +54,6 @@ const SECTION_META: Record<HomeSectionId, SectionMeta> = {
     description: "6 langkah alur kerja dengan kartu glow & schematic",
     accent: "design",
   },
-  tools: {
-    label: "Tools & Stack",
-    description: "Kelompok perangkat & teknologi yang digunakan",
-    accent: "primary",
-  },
   about: {
     label: "About & Timeline",
     navLabel: "About",

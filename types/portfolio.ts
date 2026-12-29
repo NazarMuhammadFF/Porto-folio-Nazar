@@ -1,5 +1,12 @@
+import type {
+  ProjectTranslations,
+  SkillTranslations,
+  TimelineTranslations,
+} from "../lib/i18n-content";
+
 export type ProjectCategory = "Game" | "UI/UX" | "AI" | "Frontend";
 export type ProjectContext = "" | "independent" | "internship" | "collaboration";
+export type ProjectDevelopmentStage = "completed" | "in_development" | "prototype";
 
 export type Project = {
   id: number;
@@ -11,11 +18,15 @@ export type Project = {
   technologies: string[];
   repositoryUrl: string;
   liveDemoUrl: string;
+  coverImageUrl?: string | null;
+  posterOffsetSeconds?: number | null;
   featured: boolean;
+  developmentStage?: ProjectDevelopmentStage;
   visual: "terrain" | "wireframe" | "network" | "interface";
   projectContext?: ProjectContext;
   partnerName?: string;
   partnerUrl?: string;
+  translations?: ProjectTranslations;
 };
 
 export type Skill = {
@@ -24,6 +35,7 @@ export type Skill = {
   description: string;
   technologies: string[];
   accent: "game" | "design" | "ai" | "frontend";
+  translations?: SkillTranslations;
 };
 
 export type TimelineItemKind =
@@ -37,7 +49,6 @@ export type HomeSectionId =
   | "featured"
   | "projects"
   | "process"
-  | "tools"
   | "about"
   | "contact";
 
@@ -51,4 +62,5 @@ export type TimelineItem = {
   previewImageUrl: string | null;
   linkUrl: string;
   sortOrder: number;
+  translations?: TimelineTranslations;
 };

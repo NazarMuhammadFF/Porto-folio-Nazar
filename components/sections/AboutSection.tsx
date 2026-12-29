@@ -17,11 +17,14 @@ import {
   getTimelineKindLabel,
   hasPartnerContext,
 } from "../../lib/i18n";
+import { pickLocalizedStringList, pickLocalizedText } from "../../lib/i18n-content";
 import type { PortfolioProject, SiteProfileData } from "../../lib/portfolio-repository";
 import type { Project, TimelineItem, TimelineItemKind } from "../../types/portfolio";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { ProjectPlaceholderCover } from "../ui/ProjectPlaceholderCover";
+import { ProjectCoverMedia } from "../ui/ProjectCoverMedia";
+import { getCoverPreviewImageUrl } from "../../lib/media";
 import { usePreferences } from "../providers/PreferencesProvider";
 
 const defaultStatuses = [
@@ -41,6 +44,7 @@ type UnifiedEntry = {
   contextLabel: string;
   description: string;
   previewImageUrl: string | null;
+  posterOffsetSeconds?: number | null;
   visual?: Project["visual"];
   href: string | null;
   isExternal: boolean;
@@ -56,6 +60,10 @@ type AboutSectionProps = {
 const PREVIEW_WIDTH = 296;
 const PREVIEW_HEIGHT = 208;
 const VIEWPORT_PADDING = 18;
+
+function isAvailabilityStatus(status: string): boolean {
+  return /\b(open|terbuka|available|tersedia)\b/i.test(status);
+}
 
 function kindIcon(kind: UnifiedEntry["kind"]) {
   switch (kind) {
@@ -116,14 +124,21 @@ export function AboutSection({
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  const aboutText = t.about.description;
+  const aboutText = pickLocalizedText(
+    profile?.aboutText || t.about.description,
+    profile?.translations,
+    locale,
+    "aboutText",
+  );
   const locationLabel = profile?.locationLabel ?? "Indonesia / GMT+7";
-  const statuses =
-    locale === "id"
-      ? t.about.statuses
-      : profile && profile.statuses.length > 0
-        ? profile.statuses
-        : defaultStatuses;
+  const baseStatuses =
+    profile && profile.statuses.length > 0 ? profile.statuses : defaultStatuses;
+  const statuses = pickLocalizedStringList(
+    baseStatuses,
+    profile?.translations,
+    locale,
+    "statuses",
+  );
 
   const yearGroups = useMemo(() => {
     const entries: UnifiedEntry[] = [
@@ -133,33 +148,59 @@ export function AboutSection({
           key: `milestone-${item.id}`,
           year: item.year.trim() || "—",
           kind: item.kind,
-          title: item.title,
-          subtitle: item.organization,
+          title: pickLocalizedText(item.title, item.translations, locale, "title"),
+          subtitle: pickLocalizedText(
+            item.organization,
+            item.translations,
+            locale,
+            "organization",
+          ),
           contextLabel: "",
-          description: item.description,
+          description: pickLocalizedText(
+            item.description,
+            item.translations,
+            locale,
+            "description",
+          ),
           previewImageUrl: item.previewImageUrl,
           href,
           isExternal: Boolean(href && /^https?:\/\//i.test(href)),
           sortRank: item.sortOrder,
         } satisfies UnifiedEntry;
       }),
-      ...projects.map((project, index) => ({
-        key: `project-${project.id}`,
-        year: project.year.trim() || "—",
-        kind: "project" as const,
-        title: project.title,
-        subtitle:
+      ...projects.map((project, index) => {
+        const partnerName =
           hasPartnerContext(project.projectContext) && project.partnerName
-            ? `${project.category} · ${project.partnerName}`
+            ? pickLocalizedText(
+                project.partnerName,
+                project.translations,
+                locale,
+                "partnerName",
+              )
+            : "";
+        return {
+          key: `project-${project.id}`,
+          year: project.year.trim() || "—",
+          kind: "project" as const,
+          title: project.title,
+          subtitle: partnerName
+            ? `${project.category} · ${partnerName}`
             : project.category,
-        contextLabel: getProjectContextLabel(project.projectContext, locale),
-        description: project.description,
-        previewImageUrl: project.coverImageUrl,
-        visual: project.visual,
-        href: `/projects/${project.slug}`,
-        isExternal: false,
-        sortRank: 1000 + (project.sortOrder ?? index),
-      })),
+          contextLabel: getProjectContextLabel(project.projectContext, locale),
+          description: pickLocalizedText(
+            project.description,
+            project.translations,
+            locale,
+            "description",
+          ),
+          previewImageUrl: project.coverImageUrl,
+          posterOffsetSeconds: project.posterOffsetSeconds,
+          visual: project.visual,
+          href: `/projects/${project.slug}`,
+          isExternal: false,
+          sortRank: 1000 + (project.sortOrder ?? index),
+        };
+      }),
     ];
 
     const grouped = new Map<string, UnifiedEntry[]>();
@@ -232,9 +273,9 @@ export function AboutSection({
               </div>
             </div>
             <div className="about__status-chips">
-              {statuses.map((status, index) => (
+              {statuses.map((status) => (
                 <span key={status} className="about__status-chip">
-                  <i className={index > 1 ? "available" : ""} aria-hidden="true" />
+                  <i className={isAvailabilityStatus(status) ? "available" : ""} aria-hidden="true" />
                   {status}
                 </span>
               ))}
@@ -338,8 +379,22 @@ export function AboutSection({
             >
               {hovered.previewImageUrl ? (
                 <div className="timeline-preview__media">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={hovered.previewImageUrl} alt="" />
+                  {(() => {
+                    const previewImg = getCoverPreviewImageUrl(
+                      hovered.previewImageUrl,
+                      hovered.posterOffsetSeconds,
+                    );
+                    return previewImg ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={previewImg} alt="" />
+                    ) : (
+                      <ProjectCoverMedia
+                        src={hovered.previewImageUrl}
+                        alt=""
+                        posterOffsetSeconds={hovered.posterOffsetSeconds}
+                      />
+                    );
+                  })()}
                   <div className="timeline-preview__caption">
                     <span className="timeline-preview__eyebrow">
                       {getTimelineKindLabel(hovered.kind, locale)} · {hovered.year}

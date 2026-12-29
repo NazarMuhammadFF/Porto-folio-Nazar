@@ -36,6 +36,34 @@
       "when": 1797859407322,
       "tag": "0004_hard_carlie_cooper",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798532656000,
+      "tag": "0005_bilingual_translations",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798533600000,
+      "tag": "0006_admin_password_resets",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798534600000,
+      "tag": "0007_admin_email_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798535600000,
+      "tag": "0008_project_stage_and_poster_offset",
+      "breakpoints": true
     }
   ]
 }

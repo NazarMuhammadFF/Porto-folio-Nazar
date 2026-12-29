@@ -34,12 +34,13 @@ async function render(path = "/", extraHeaders = {}) {
   );
 }
 
-test("server-renders the portfolio home page with expected metadata and content", async () => {
+test("server-renders the portfolio home page in EN and ID via cookie", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
 
   const html = await response.text();
+  assert.match(html, /<html[^>]+lang="en"/i);
   assert.match(
     html,
     /<title>Nazar Muhammad Fikri Fadillah \| Game Developer &amp; Digital Creator<\/title>/i,
@@ -51,7 +52,26 @@ test("server-renders the portfolio home page with expected metadata and content"
   assert.match(html, /2025/);
   assert.match(html, /2023/);
   assert.match(html, /PT\. Ranata Air Network/);
+  assert.match(html, /Internal operational system for PT\. Ranata Air Network/i);
+  assert.match(html, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?Completed/);
+  assert.doesNotMatch(html, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?In Development/);
+  assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-ranata-hr-v2\.mp4"/);
+  assert.match(html, /poster="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/so_32,f_auto,q_auto\/porto-cover-ranata-hr-v2\.jpg"/);
+  assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-kopi-rona\.mp4"/);
+  assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-retro-handheld\.mp4"/);
+  assert.doesNotMatch(html, /discipline-orbit-bar/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/i);
+
+  const idResponse = await render("/", { cookie: "nazar_locale=id" });
+  assert.equal(idResponse.status, 200);
+  const idHtml = await idResponse.text();
+  assert.match(idHtml, /<html[^>]+lang="id"/i);
+  assert.match(idHtml, /Halo, saya Nazar\./i);
+  assert.match(idHtml, /Pengembangan Game/);
+  assert.match(idHtml, /Sistem operasional internal PT\. Ranata Air Network/i);
+  assert.match(idHtml, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?Selesai/);
+  assert.doesNotMatch(idHtml, /2026(?:<!-- -->)?\s*·\s*(?:<!-- -->)?Sedang Dikembangkan/);
+  assert.doesNotMatch(idHtml, /discipline-orbit-bar/);
 });
 
 test("redirects unauthenticated /admin requests to /admin/login and renders login page", async () => {
@@ -75,15 +95,27 @@ test("ignores forged preview cookie for anonymous visitors on home page", async 
   assert.doesNotMatch(html, /Mode Preview Draft aktif/i);
 });
 
-test("server-renders project detail page and returns 404 for unknown slug", async () => {
+test("server-renders project detail page in EN and ID and returns 404 for unknown slug", async () => {
   const okResponse = await render("/projects/ranata-hr");
   assert.equal(okResponse.status, 200);
   const html = await okResponse.text();
   assert.match(html, /<title>Ranata HR \| Nazar Portfolio<\/title>/i);
-  assert.match(html, /Proyek Lainnya/);
+  assert.match(html, /<video[^>]+src="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/f_auto,q_auto\/porto-cover-ranata-hr-v2\.mp4"/);
+  assert.match(html, /poster="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/so_32,f_auto,q_auto\/porto-cover-ranata-hr-v2\.jpg"/);
+  assert.match(html, /og:image" content="https:\/\/res\.cloudinary\.com\/qaaiqqma\/video\/upload\/so_32,f_auto,q_auto\/porto-cover-ranata-hr-v2\.jpg"/);
+  assert.match(html, /Back to Projects/);
+  assert.match(html, /More Projects/);
+  assert.match(html, /Fullstack &amp; UI\/UX \(Internship Team\)|Fullstack & UI\/UX \(Internship Team\)/);
   assert.match(html, /href="\/#skills"/);
   assert.match(html, /href="\/#projects"/);
   assert.doesNotMatch(html, /href="#home"|href="#skills"|href="#projects"/);
+
+  const idResponse = await render("/projects/ranata-hr", { cookie: "nazar_locale=id" });
+  assert.equal(idResponse.status, 200);
+  const idHtml = await idResponse.text();
+  assert.match(idHtml, /Kembali ke Proyek/);
+  assert.match(idHtml, /Proyek Lainnya/);
+  assert.match(idHtml, /Fullstack &amp; UI\/UX \(Tim KP\)|Fullstack & UI\/UX \(Tim KP\)/);
 
   const notFoundResponse = await render("/projects/nonexistent-slug-xyz");
   assert.equal(notFoundResponse.status, 404);

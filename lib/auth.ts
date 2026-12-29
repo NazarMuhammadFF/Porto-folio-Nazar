@@ -15,10 +15,24 @@ import {
   type AdminSessionPayload,
 } from "./auth-crypto";
 
+import {
+  DEFAULT_RESEND_FROM_EMAIL,
+  isValidEmail,
+  normalizeEmail,
+  resolveEmailResetConfigFromSources,
+  type EmailEnvFallback,
+  type ResolvedEmailResetConfig,
+  type StoredEmailSettingsRow,
+} from "./password-reset";
+
 type AuthEnvBindings = {
   ADMIN_PASSWORD_HASH?: string;
   ADMIN_PASSWORD?: string;
   ADMIN_SESSION_SECRET?: string;
+  RESEND_API_KEY?: string;
+  ADMIN_RESET_EMAIL?: string;
+  RESEND_FROM_EMAIL?: string;
+  APP_URL?: string;
 };
 
 function readBinding(name: keyof AuthEnvBindings): string {
@@ -41,6 +55,73 @@ export function getAuthConfig() {
     sessionSecret,
     configured: Boolean(sessionSecret.length >= 16 && (passwordHash || plainPassword)),
   };
+}
+
+export function getEmailEnvFallback(): EmailEnvFallback {
+  return {
+    resendApiKey: readBinding("RESEND_API_KEY"),
+    adminResetEmail: normalizeEmail(readBinding("ADMIN_RESET_EMAIL")),
+    resendFromEmail: readBinding("RESEND_FROM_EMAIL"),
+    appUrl: readBinding("APP_URL"),
+  };
+}
+
+export function getPasswordResetConfig() {
+  const auth = getAuthConfig();
+  const envFallback = getEmailEnvFallback();
+  const resendFromEmail =
+    envFallback.resendFromEmail || DEFAULT_RESEND_FROM_EMAIL;
+
+  return {
+    resendApiKey: envFallback.resendApiKey,
+    adminResetEmail: envFallback.adminResetEmail,
+    resendFromEmail,
+    appUrl: envFallback.appUrl,
+    configured: Boolean(
+      auth.configured &&
+        envFallback.resendApiKey &&
+        isValidEmail(envFallback.adminResetEmail),
+    ),
+  };
+}
+
+export async function getStoredEmailSettingsRow(): Promise<StoredEmailSettingsRow | null> {
+  const db = getOptionalDb();
+  if (!db) return null;
+
+  try {
+    const [row] = await db
+      .select({
+        resetEmail: adminSettings.resetEmail,
+        resendFromEmail: adminSettings.resendFromEmail,
+        resendAppUrl: adminSettings.resendAppUrl,
+        resendApiKeyEnc: adminSettings.resendApiKeyEnc,
+        resendApiKeyHint: adminSettings.resendApiKeyHint,
+        emailResetEnabled: adminSettings.emailResetEnabled,
+      })
+      .from(adminSettings)
+      .where(eq(adminSettings.id, 1))
+      .limit(1);
+    return row ?? null;
+  } catch {
+    // Migration 0007 may not be applied yet; fall back safely to env bindings.
+    return null;
+  }
+}
+
+export async function resolveEmailResetConfig(): Promise<ResolvedEmailResetConfig> {
+  const auth = getAuthConfig();
+  const [dbRow, envFallback] = await Promise.all([
+    getStoredEmailSettingsRow(),
+    Promise.resolve(getEmailEnvFallback()),
+  ]);
+
+  return resolveEmailResetConfigFromSources({
+    authConfigured: auth.configured,
+    sessionSecret: auth.sessionSecret,
+    dbRow,
+    env: envFallback,
+  });
 }
 
 async function getStoredPasswordHash(): Promise<string | null> {

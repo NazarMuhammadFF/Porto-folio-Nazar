@@ -8,12 +8,13 @@ import { LoginForm } from "../../../components/admin/LoginForm";
 export const dynamic = "force-dynamic";
 
 type LoginPageProps = {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string }>;
 };
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const nextPath = safeRedirectPath(params.next, "/admin");
+  const resetSuccess = params.reset === "success";
   const session = await getAdminSession();
   if (session) {
     redirect(nextPath);
@@ -35,7 +36,11 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
           Area khusus pengelola untuk mengatur konten proyek, profil, preview, dan statistik portofolio.
         </p>
 
-        <LoginForm nextPath={nextPath} configured={configured} />
+        <LoginForm
+          nextPath={nextPath}
+          configured={configured}
+          resetSuccess={resetSuccess}
+        />
       </div>
     </main>
   );
