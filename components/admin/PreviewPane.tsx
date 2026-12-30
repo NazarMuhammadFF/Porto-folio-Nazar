@@ -12,6 +12,7 @@ import {
   Sun,
 } from "lucide-react";
 import type { Locale, ThemeMode } from "../../lib/i18n";
+import { usePreferences } from "../providers/PreferencesProvider";
 
 type PreviewProjectLink = {
   slug: string;
@@ -34,9 +35,11 @@ export function PreviewPane({
   source,
   projects = [],
 }: PreviewPaneProps) {
+  const { theme } = usePreferences();
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const [previewLocale, setPreviewLocale] = useState<Locale>("en");
-  const [previewTheme, setPreviewTheme] = useState<ThemeMode>("dark");
+  const [previewThemeOverride, setPreviewThemeOverride] = useState<ThemeMode | null>(null);
+  const previewTheme = previewThemeOverride ?? theme;
   const [previewPath, setPreviewPath] = useState<string>("/");
   const [previewDrafts, setPreviewDrafts] = useState(initialPreviewDrafts);
   const [draftCount, setDraftCount] = useState(initialDraftCount);
@@ -182,7 +185,7 @@ export function PreviewPane({
             type="button"
             className={previewTheme === "dark" ? "is-active" : ""}
             aria-pressed={previewTheme === "dark"}
-            onClick={() => setPreviewTheme("dark")}
+            onClick={() => setPreviewThemeOverride("dark")}
           >
             <Moon size={14} aria-hidden="true" /> Dark
           </button>
@@ -190,7 +193,7 @@ export function PreviewPane({
             type="button"
             className={previewTheme === "light" ? "is-active" : ""}
             aria-pressed={previewTheme === "light"}
-            onClick={() => setPreviewTheme("light")}
+            onClick={() => setPreviewThemeOverride("light")}
           >
             <Sun size={14} aria-hidden="true" /> Light
           </button>

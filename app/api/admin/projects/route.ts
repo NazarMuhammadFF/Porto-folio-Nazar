@@ -19,6 +19,7 @@ import {
   slugify,
   stripPartnerFromTranslationsInput,
 } from "../../../../lib/admin-validation";
+import { isBehanceEmbedLikeInput } from "../../../../lib/embeds";
 import {
   serializeTranslationsJson,
   type ProjectTranslationFields,
@@ -82,6 +83,16 @@ export async function POST(request: Request) {
     : "draft";
   const year = sanitizeString(body.year, 12) || String(new Date().getFullYear());
   const sortOrder = Number.isFinite(Number(body.sortOrder)) ? Number(body.sortOrder) : 0;
+  const rawCoverImageUrl = typeof body.coverImageUrl === "string" ? body.coverImageUrl : "";
+  if (isBehanceEmbedLikeInput(rawCoverImageUrl)) {
+    return Response.json(
+      {
+        error:
+          "Cover kartu harus berupa URL gambar atau video. Masukkan embed Behance di bagian Gallery / Behance Embed. (Card cover must be an image or video URL; add Behance embeds in Gallery / Behance Embed.)",
+      },
+      { status: 400 },
+    );
+  }
   const coverImageUrl = sanitizeUrl(body.coverImageUrl) || null;
 
   if (!isValidOptionalPosterOffset(body.posterOffsetSeconds)) {

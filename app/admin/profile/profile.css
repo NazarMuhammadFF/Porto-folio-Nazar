@@ -261,8 +261,8 @@
 .section-order-dirty {
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(241, 200, 75, 0.45);
-  background: rgba(241, 200, 75, 0.08);
+  border: 1px solid color-mix(in srgb, var(--design) 45%, transparent);
+  background: color-mix(in srgb, var(--design) 8%, transparent);
   color: var(--design);
   font-size: 0.66rem;
 }
@@ -270,8 +270,8 @@
 .section-order-synced {
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(71, 215, 232, 0.35);
-  background: rgba(71, 215, 232, 0.08);
+  border: 1px solid color-mix(in srgb, var(--frontend) 35%, transparent);
+  background: color-mix(in srgb, var(--frontend) 8%, transparent);
   color: var(--frontend);
   font-size: 0.66rem;
 }
@@ -412,10 +412,10 @@
 }
 
 .section-order-row.is-moved {
-  border-top-color: rgba(241, 200, 75, 0.45);
-  border-right-color: rgba(241, 200, 75, 0.45);
-  border-bottom-color: rgba(241, 200, 75, 0.45);
-  background: rgba(241, 200, 75, 0.04);
+  border-top-color: color-mix(in srgb, var(--design) 45%, transparent);
+  border-right-color: color-mix(in srgb, var(--design) 45%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--design) 45%, transparent);
+  background: color-mix(in srgb, var(--design) 6%, transparent);
 }
 
 .section-order-row.is-dragging {
@@ -483,7 +483,7 @@
 }
 
 .section-order-row.is-moved .section-order-row__pos {
-  border-color: rgba(241, 200, 75, 0.5);
+  border-color: color-mix(in srgb, var(--design) 50%, transparent);
   color: var(--design);
 }
 
@@ -509,8 +509,8 @@
 .section-order-moved-tag {
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(241, 200, 75, 0.45);
-  background: rgba(241, 200, 75, 0.08);
+  border: 1px solid color-mix(in srgb, var(--design) 45%, transparent);
+  background: color-mix(in srgb, var(--design) 8%, transparent);
   color: var(--design);
   font-family: var(--font-mono), monospace;
   font-size: 0.64rem;
@@ -760,8 +760,8 @@
 }
 
 .admin-switch input:checked + .admin-switch__track {
-  border-color: rgba(71, 215, 232, 0.55);
-  background: rgba(71, 215, 232, 0.16);
+  border-color: color-mix(in srgb, var(--frontend) 55%, transparent);
+  background: color-mix(in srgb, var(--frontend) 16%, transparent);
 }
 
 .admin-switch input:checked + .admin-switch__track::after {
@@ -800,7 +800,7 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border: 1px solid rgba(255, 104, 70, 0.4);
+  border: 1px solid color-mix(in srgb, var(--game) 40%, transparent);
   border-radius: 7px;
   background: transparent;
   color: var(--game);
@@ -811,8 +811,8 @@
 }
 
 .email-clear-key-btn:hover:not(:disabled) {
-  background: rgba(255, 104, 70, 0.08);
-  border-color: rgba(255, 104, 70, 0.65);
+  background: color-mix(in srgb, var(--game) 8%, transparent);
+  border-color: color-mix(in srgb, var(--game) 65%, transparent);
 }
 
 .email-clear-key-btn:disabled {
@@ -839,6 +839,33 @@
   font-family: var(--font-mono), monospace;
   font-size: 0.78rem;
   color: var(--text);
+}
+
+:root[data-theme="light"] .section-order-row.is-moved {
+  border-top-color: rgba(161, 98, 7, 0.35);
+  border-right-color: rgba(161, 98, 7, 0.35);
+  border-bottom-color: rgba(161, 98, 7, 0.35);
+  background: #fefce8;
+}
+
+:root[data-theme="light"] .section-order-row.is-moved .section-order-row__pos {
+  border-color: rgba(161, 98, 7, 0.42);
+  color: #854d0e;
+  background: #fef9c3;
+}
+
+:root[data-theme="light"] .admin-switch__track {
+  background: var(--surface-raised);
+  border-color: var(--line-strong);
+}
+
+:root[data-theme="light"] .admin-switch input:checked + .admin-switch__track {
+  border-color: rgba(11, 114, 133, 0.55);
+  background: rgba(11, 114, 133, 0.14);
+}
+
+:root[data-theme="light"] .admin-switch input:checked + .admin-switch__track::after {
+  background: var(--frontend);
 }
 
 :root[data-theme="light"] .section-order-dirty,

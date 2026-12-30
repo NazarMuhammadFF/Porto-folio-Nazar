@@ -1,12 +1,29 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
 import test from "node:test";
-import { DEFAULT_SECTION_ORDER } from "../lib/admin-validation.ts";
 import { dictionaries } from "../lib/i18n.ts";
 import {
   buildSectionNumbers,
   formatSectionEyebrow,
   formatSectionNumber,
 } from "../lib/section-numbering.ts";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      specifier.startsWith(".") &&
+      !specifier.endsWith(".ts") &&
+      !specifier.endsWith(".js") &&
+      !specifier.endsWith(".mjs") &&
+      context.parentURL?.endsWith(".ts")
+    ) {
+      return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { DEFAULT_SECTION_ORDER } = await import("../lib/admin-validation.ts");
 
 test("formatSectionNumber pads positions and guards invalid input", () => {
   assert.equal(formatSectionNumber(1), "01");

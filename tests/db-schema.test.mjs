@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import {
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      specifier.startsWith(".") &&
+      !specifier.endsWith(".ts") &&
+      !specifier.endsWith(".js") &&
+      !specifier.endsWith(".mjs") &&
+      context.parentURL?.endsWith(".ts")
+    ) {
+      return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const {
   DEFAULT_SECTION_ORDER,
   isValidOptionalPosterOffset,
   sanitizeDevelopmentStage,
@@ -11,7 +28,7 @@ import {
   sanitizeUrl,
   sanitizeUrlList,
   stripPartnerFromTranslationsInput,
-} from "../lib/admin-validation.ts";
+} = await import("../lib/admin-validation.ts");
 
 test("D1 migration and idempotent seed SQL apply cleanly on SQLite", async () => {
   const [

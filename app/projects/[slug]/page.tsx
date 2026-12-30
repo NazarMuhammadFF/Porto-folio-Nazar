@@ -15,6 +15,11 @@ import {
 } from "../../../lib/i18n";
 import { pickLocalizedText } from "../../../lib/i18n-content";
 import { getRequestLocale } from "../../../lib/locale-server";
+import {
+  getBehanceGalleryUrl,
+  isBehanceEmbedUrl,
+  normalizeBehanceEmbedUrl,
+} from "../../../lib/embeds";
 import { getCoverPreviewImageUrl } from "../../../lib/media";
 import { getProjectBySlug } from "../../../lib/portfolio-repository";
 import { isDraftPreviewActive } from "../../../lib/preview";
@@ -220,15 +225,57 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             <section className="project-detail__gallery">
               <h2>{t.projectDetail.galleryHeading}</h2>
               <div className="project-detail__gallery-grid">
-                {project.gallery.map((imageUrl, idx) => (
-                  <figure key={`${imageUrl}-${idx}`} className="project-detail__gallery-item">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={imageUrl}
-                      alt={`${project.title} ${t.projectDetail.screenshotLabel} ${idx + 1}`}
-                    />
-                  </figure>
-                ))}
+                {project.gallery.map((itemUrl, idx) => {
+                  const normalizedBehanceUrl = isBehanceEmbedUrl(itemUrl)
+                    ? normalizeBehanceEmbedUrl(itemUrl)
+                    : null;
+
+                  if (normalizedBehanceUrl) {
+                    const behanceGalleryUrl = getBehanceGalleryUrl(normalizedBehanceUrl);
+                    return (
+                      <figure
+                        key={`${normalizedBehanceUrl}-${idx}`}
+                        className="project-detail__gallery-item project-detail__gallery-item--embed"
+                      >
+                        <div className="project-detail__embed-frame">
+                          <iframe
+                            src={normalizedBehanceUrl}
+                            title={`${project.title} — Behance`}
+                            loading="lazy"
+                            referrerPolicy="strict-origin-when-cross-origin"
+                            allow="clipboard-write; fullscreen"
+                            allowFullScreen
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                          />
+                        </div>
+                        {behanceGalleryUrl && (
+                          <figcaption className="project-detail__embed-caption">
+                            <span className="project-detail__embed-label">Behance</span>
+                            <a
+                              href={behanceGalleryUrl}
+                              target="_blank"
+                              rel="noreferrer noopener"
+                              className="project-detail__embed-link"
+                            >
+                              {t.projectDetail.openOnBehance}{" "}
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                          </figcaption>
+                        )}
+                      </figure>
+                    );
+                  }
+
+                  return (
+                    <figure key={`${itemUrl}-${idx}`} className="project-detail__gallery-item">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={itemUrl}
+                        alt={`${project.title} ${t.projectDetail.screenshotLabel} ${idx + 1}`}
+                      />
+                    </figure>
+                  );
+                })}
               </div>
             </section>
           )}

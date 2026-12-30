@@ -19,6 +19,7 @@ import {
   slugify,
   stripPartnerFromTranslationsInput,
 } from "../../../../../lib/admin-validation";
+import { isBehanceEmbedLikeInput } from "../../../../../lib/embeds";
 import {
   mergeTranslationsJson,
   type ProjectTranslationFields,
@@ -113,7 +114,19 @@ export async function PATCH(request: Request, context: RouteContext) {
   if ("technologies" in body) updates.technologiesJson = JSON.stringify(sanitizeStringList(body.technologies));
   if ("repositoryUrl" in body) updates.repositoryUrl = sanitizeUrl(body.repositoryUrl);
   if ("liveDemoUrl" in body) updates.liveDemoUrl = sanitizeUrl(body.liveDemoUrl);
-  if ("coverImageUrl" in body) updates.coverImageUrl = sanitizeUrl(body.coverImageUrl) || null;
+  if ("coverImageUrl" in body) {
+    const rawCoverImageUrl = typeof body.coverImageUrl === "string" ? body.coverImageUrl : "";
+    if (isBehanceEmbedLikeInput(rawCoverImageUrl)) {
+      return Response.json(
+        {
+          error:
+            "Cover kartu harus berupa URL gambar atau video. Masukkan embed Behance di bagian Gallery / Behance Embed. (Card cover must be an image or video URL; add Behance embeds in Gallery / Behance Embed.)",
+        },
+        { status: 400 },
+      );
+    }
+    updates.coverImageUrl = sanitizeUrl(body.coverImageUrl) || null;
+  }
   if ("posterOffsetSeconds" in body) {
     if (!isValidOptionalPosterOffset(body.posterOffsetSeconds)) {
       return Response.json(

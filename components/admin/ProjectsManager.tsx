@@ -2,7 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, Pencil, Plus, Star, Trash2 } from "lucide-react";
-import { sanitizePosterOffsetSeconds } from "../../lib/admin-validation";
+import {
+  sanitizePosterOffsetSeconds,
+  sanitizeUrl,
+} from "../../lib/admin-validation";
+import {
+  getBehanceProjectId,
+  isBehanceEmbedLikeInput,
+  isBehanceEmbedUrl,
+  normalizeBehanceEmbedUrl,
+  splitGalleryEntries,
+} from "../../lib/embeds";
 import {
   getProjectContextLabel,
   getProjectStageLabel,
@@ -142,7 +152,7 @@ function toFormState(project: PortfolioProject): FormState {
     projectContext: project.projectContext,
     partnerName: partnerActive ? project.partnerName : "",
     partnerUrl: partnerActive ? project.partnerUrl : "",
-    gallery: project.gallery.join(", "),
+    gallery: project.gallery.join("\n"),
     visual: project.visual,
     developmentStage: project.developmentStage ?? "completed",
     featured: project.featured,
@@ -166,6 +176,11 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
   const [form, setForm] = useState<FormState | null>(null);
   const [activeLocale, setActiveLocale] = useState<ContentLocale>("id");
   const [previewBroken, setPreviewBroken] = useState(false);
+  const [behanceInput, setBehanceInput] = useState("");
+  const [behanceFeedback, setBehanceFeedback] = useState<{
+    type: "ok" | "error";
+    text: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
@@ -184,6 +199,14 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       setFeedback({
         type: "error",
         text: "Deskripsi wajib diisi minimal pada tab EN atau ID.",
+      });
+      return;
+    }
+
+    if (isBehanceEmbedLikeInput(form.coverImageUrl)) {
+      setFeedback({
+        type: "error",
+        text: "Cover kartu harus berupa URL gambar atau video. Masukkan embed Behance di bagian Gallery / Behance Embed. (Card cover must be an image or video URL; add Behance embeds in Gallery / Behance Embed.)",
       });
       return;
     }
@@ -277,6 +300,8 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
       });
       setForm(null);
       setPreviewBroken(false);
+      setBehanceInput("");
+      setBehanceFeedback(null);
       setFeedback({ type: "ok", text: form.id ? "Proyek diperbarui." : "Proyek ditambahkan." });
     } catch {
       setFeedback({ type: "error", text: "Koneksi gagal saat menyimpan proyek." });
@@ -303,8 +328,64 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
   }
 
   const trimmedCoverUrl = form?.coverImageUrl.trim() ?? "";
-  const coverMediaType = mediaTypeLabel(trimmedCoverUrl);
-  const coverIsVideo = isVideoMediaUrl(trimmedCoverUrl);
+  const coverIsBehanceEmbed = isBehanceEmbedLikeInput(trimmedCoverUrl);
+  const coverMediaType = coverIsBehanceEmbed ? "PLACEHOLDER" : mediaTypeLabel(trimmedCoverUrl);
+  const coverIsVideo = !coverIsBehanceEmbed && isVideoMediaUrl(trimmedCoverUrl);
+  const galleryEntries = form ? splitGalleryEntries(form.gallery) : [];
+  const parsedGalleryItems = galleryEntries.map((raw) => {
+    const behanceUrl = normalizeBehanceEmbedUrl(raw);
+    const behanceId = behanceUrl ? getBehanceProjectId(behanceUrl) : null;
+    const validUrl =
+      behanceUrl ?? (isBehanceEmbedLikeInput(raw) ? "" : sanitizeUrl(raw));
+    return {
+      raw,
+      url: validUrl,
+      kind: behanceUrl ? ("behance" as const) : validUrl ? ("image" as const) : ("invalid" as const),
+      behanceId,
+    };
+  });
+
+  function handleAddBehanceEmbed() {
+    if (!form) return;
+    const normalized = normalizeBehanceEmbedUrl(behanceInput);
+    if (!normalized) {
+      setBehanceFeedback({
+        type: "error",
+        text: "Input Behance tidak valid. Tempel snippet <iframe> Behance, URL https://www.behance.net/embed/project/<id>, atau URL https://www.behance.net/gallery/<id>/...",
+      });
+      return;
+    }
+
+    const behanceId = getBehanceProjectId(normalized);
+    const existingEntries = splitGalleryEntries(form.gallery);
+    const alreadyExists = existingEntries.some(
+      (entry) => normalizeBehanceEmbedUrl(entry) === normalized,
+    );
+    if (alreadyExists) {
+      setBehanceFeedback({
+        type: "ok",
+        text: `Embed Behance ID ${behanceId ?? ""} sudah ada di daftar galeri.`,
+      });
+      setBehanceInput("");
+      return;
+    }
+
+    const nextGallery = [...existingEntries, normalized].join("\n");
+    setForm({ ...form, gallery: nextGallery });
+    setBehanceInput("");
+    setBehanceFeedback({
+      type: "ok",
+      text: `Behance ID ${behanceId ?? ""} terdeteksi dan ditambahkan ke galeri.`,
+    });
+  }
+
+  function handleRemoveGalleryItem(targetIndex: number) {
+    if (!form) return;
+    const nextEntries = splitGalleryEntries(form.gallery).filter(
+      (_, idx) => idx !== targetIndex,
+    );
+    setForm({ ...form, gallery: nextEntries.join("\n") });
+  }
   const previewOffset =
     form && form.posterOffsetSeconds.trim() !== ""
       ? sanitizePosterOffsetSeconds(form.posterOffsetSeconds)
@@ -332,6 +413,8 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
           className="button button--primary"
           onClick={() => {
             setPreviewBroken(false);
+            setBehanceInput("");
+            setBehanceFeedback(null);
             setForm({ ...emptyForm, sortOrder: projects.length });
           }}
         >
@@ -363,6 +446,8 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               className="button button--secondary"
               onClick={() => {
                 setPreviewBroken(false);
+                setBehanceInput("");
+                setBehanceFeedback(null);
                 setForm(null);
               }}
             >
@@ -509,6 +594,13 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               <small className="admin-field__hint">
                 Rekomendasi rasio <strong>16:9</strong> — Featured memakai <code>contain</code>, Grid memakai <code>cover</code> (1.8), dan Timeline memakai poster (<code>~1.42:1</code>). Simpan gambar di <code>public/images/</code> atau gunakan URL video Cloudinary (<code>.mp4</code>/<code>.webm</code>).
               </small>
+              {coverIsBehanceEmbed && (
+                <div className="admin-alert admin-alert--warning" role="alert">
+                  Cover kartu harus berupa URL gambar/video. Masukkan embed Behance di bagian{" "}
+                  <strong>Gallery / Behance Embed</strong> di bawah. (Card cover must be an image or
+                  video URL — paste Behance embeds into Gallery / Behance Embed below.)
+                </div>
+              )}
             </label>
             <label className="admin-field">
               <span>Detik Poster Video (Cloudinary, opsional)</span>
@@ -539,7 +631,7 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               <div className="admin-media-preview__grid">
                 <div className="admin-media-preview__item">
                   <div className="admin-media-preview__frame">
-                    {trimmedCoverUrl && !previewBroken ? (
+                    {trimmedCoverUrl && !coverIsBehanceEmbed && !previewBroken ? (
                       coverIsVideo ? (
                         <ProjectCoverMedia
                           src={trimmedCoverUrl}
@@ -566,7 +658,7 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                     )}
                   </div>
                   <small>
-                    {trimmedCoverUrl
+                    {trimmedCoverUrl && !coverIsBehanceEmbed
                       ? coverIsVideo
                         ? "Video Preview (16:9 contain)"
                         : "Image Preview (16:9 contain)"
@@ -635,18 +727,129 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                 </small>
               </label>
             )}
-            <label className="admin-field admin-field--full">
-              <span>URL Galeri (pisahkan koma)</span>
-              <input
-                className="admin-input"
-                placeholder="/images/shot1.png, https://..."
-                value={form.gallery}
-                onChange={(e) => setForm({ ...form, gallery: e.target.value })}
-              />
+            <div className="admin-field admin-field--full">
+              <label className="admin-field">
+                <span>Galeri &amp; Behance Embed (satu item per baris atau pisahkan koma)</span>
+                <textarea
+                  className="admin-input"
+                  rows={3}
+                  placeholder={"/images/shot1.png\nhttps://www.behance.net/embed/project/229673525?ilo0=1"}
+                  value={form.gallery}
+                  onChange={(e) => setForm({ ...form, gallery: e.target.value })}
+                />
+              </label>
               <small className="admin-field__hint">
-                Upload R2 nonaktif — gunakan <code>/images/shot1.png</code> (folder <code>public/images/</code>) atau URL HTTPS publik.
+                Upload R2 nonaktif — gunakan <code>/images/shot1.png</code> (folder <code>public/images/</code>), URL gambar HTTPS publik, atau embed Behance tervalidasi. Maksimal 12 item.
               </small>
-            </label>
+
+              <div className="admin-media-preview">
+                <div className="admin-media-preview__head">
+                  <strong>Behance Embed (URL atau &lt;iframe&gt;)</strong>
+                  <span className="admin-pill">Halaman Detail</span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+                  <input
+                    className="admin-input"
+                    style={{ flex: "1 1 280px" }}
+                    placeholder='<iframe src="https://www.behance.net/embed/project/229673525?ilo0=1" ...></iframe> atau URL Behance'
+                    value={behanceInput}
+                    onChange={(e) => {
+                      setBehanceInput(e.target.value);
+                      if (behanceFeedback) setBehanceFeedback(null);
+                    }}
+                    aria-label="Behance Embed URL atau iframe"
+                  />
+                  <button
+                    type="button"
+                    className="button button--secondary button--small"
+                    onClick={handleAddBehanceEmbed}
+                  >
+                    <Plus size={14} aria-hidden="true" /> Tambah Embed Behance
+                  </button>
+                </div>
+                <small className="admin-field__hint">
+                  Mendukung snippet <code>&lt;iframe&gt;</code> penuh, URL <code>behance.net/embed/project/&lt;id&gt;</code>, atau URL <code>behance.net/gallery/&lt;id&gt;/...</code>. Hanya atribut <code>src</code> yang lolos allowlist Behance yang disimpan.
+                </small>
+                {behanceFeedback && (
+                  <div
+                    className={`admin-alert ${behanceFeedback.type === "error" ? "admin-alert--error" : "admin-alert--ok"}`}
+                    role="status"
+                  >
+                    {behanceFeedback.text}
+                  </div>
+                )}
+
+                {parsedGalleryItems.length > 0 && (
+                  <div style={{ display: "grid", gap: "8px" }}>
+                    <div className="admin-media-preview__head">
+                      <strong>Daftar Item Galeri ({parsedGalleryItems.length})</strong>
+                    </div>
+                    {parsedGalleryItems.map((item, idx) => (
+                      <div
+                        key={`${item.raw}-${idx}`}
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "8px",
+                          padding: "8px 10px",
+                          border: "1px solid var(--line)",
+                          borderRadius: "8px",
+                          background: "var(--surface)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: "8px",
+                            minWidth: 0,
+                            flex: "1 1 200px",
+                          }}
+                        >
+                          <span
+                            className={`admin-pill ${
+                              item.kind === "behance"
+                                ? "is-live"
+                                : item.kind === "invalid"
+                                  ? "is-draft"
+                                  : ""
+                            }`}
+                          >
+                            {item.kind === "behance"
+                              ? `BEHANCE${item.behanceId ? ` · ${item.behanceId}` : ""}`
+                              : item.kind === "image"
+                                ? "IMAGE"
+                                : "INVALID"}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "0.78rem",
+                              color: item.kind === "invalid" ? "var(--game)" : "var(--muted)",
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {item.kind === "invalid"
+                              ? `Ditolak saat disimpan: ${item.raw}`
+                              : item.url}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="button button--secondary button--small admin-btn-danger"
+                          onClick={() => handleRemoveGalleryItem(idx)}
+                          aria-label={`Hapus item galeri ${idx + 1}`}
+                        >
+                          <Trash2 size={14} aria-hidden="true" /> Hapus
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
             <div className="admin-field admin-field--full">
               <label className="admin-checkbox">
                 <input
@@ -798,6 +1001,9 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
               <div className="admin-row-card__meta">
                 <span className="admin-pill">{project.category}</span>
                 <span className="admin-pill">{mediaTypeLabel(project.coverImageUrl)}</span>
+                {project.gallery.some(isBehanceEmbedUrl) && (
+                  <span className="admin-pill is-live">Behance</span>
+                )}
                 <span className="admin-pill">
                   {getProjectStageLabel(project.developmentStage, "id")}
                 </span>
@@ -834,6 +1040,8 @@ export function ProjectsManager({ initialProjects, source }: ProjectsManagerProp
                 className="button button--secondary"
                 onClick={() => {
                   setPreviewBroken(false);
+                  setBehanceInput("");
+                  setBehanceFeedback(null);
                   setForm(toFormState(project));
                 }}
               >

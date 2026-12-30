@@ -9,9 +9,12 @@ import {
   History,
   Inbox,
   LayoutDashboard,
+  Moon,
+  Sun,
   UserRound,
   Wrench,
 } from "lucide-react";
+import { usePreferences } from "../providers/PreferencesProvider";
 import { LogoutButton } from "./LogoutButton";
 
 const navItems = [
@@ -26,6 +29,7 @@ const navItems = [
 
 export function AdminNav({ draftPreviewActive = false }: { draftPreviewActive?: boolean }) {
   const pathname = usePathname();
+  const { theme, t, toggleTheme } = usePreferences();
 
   return (
     <aside className="admin-sidebar" aria-label="Navigasi Dashboard Admin">
@@ -66,6 +70,20 @@ export function AdminNav({ draftPreviewActive = false }: { draftPreviewActive?: 
       </nav>
 
       <div className="admin-sidebar__footer">
+        <button
+          type="button"
+          className="admin-nav-link admin-theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === "dark" ? t.common.switchThemeLightAria : t.common.switchThemeDarkAria}
+          title={theme === "dark" ? t.common.switchThemeLightAria : t.common.switchThemeDarkAria}
+        >
+          {theme === "dark" ? (
+            <Sun size={17} aria-hidden="true" />
+          ) : (
+            <Moon size={17} aria-hidden="true" />
+          )}
+          <span>{theme === "dark" ? t.common.lightLabel : t.common.darkLabel}</span>
+        </button>
         <Link className="admin-nav-link" href="/" target="_blank" rel="noreferrer">
           <ArrowUpRight size={17} aria-hidden="true" />
           <span>Lihat Situs</span>

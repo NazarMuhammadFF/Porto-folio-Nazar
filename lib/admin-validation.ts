@@ -5,6 +5,11 @@ import type {
   ProjectDevelopmentStage,
   TimelineItemKind,
 } from "../types/portfolio";
+import {
+  isBehanceEmbedLikeInput,
+  normalizeBehanceEmbedUrl,
+  splitGalleryEntries,
+} from "./embeds";
 
 export const DEFAULT_SECTION_ORDER: HomeSectionId[] = [
   "skills",
@@ -226,16 +231,15 @@ export function sanitizeStringList(value: unknown, maxItems = 20): string[] {
 }
 
 export function sanitizeUrlList(value: unknown, maxItems = 12): string[] {
-  const rawItems = Array.isArray(value)
-    ? value
-    : typeof value === "string"
-      ? value
-          .split(/\r?\n/)
-          .flatMap((line) => line.split(/,(?=\s*(?:[a-z][a-z0-9+.-]*:|\/))/i))
-      : [];
+  const rawItems = splitGalleryEntries(value);
 
   return rawItems
-    .map((item) => sanitizeUrl(item))
+    .map((item) => {
+      const behanceUrl = normalizeBehanceEmbedUrl(item);
+      if (behanceUrl) return behanceUrl;
+      if (isBehanceEmbedLikeInput(item)) return "";
+      return sanitizeUrl(item);
+    })
     .filter(Boolean)
     .slice(0, maxItems);
 }

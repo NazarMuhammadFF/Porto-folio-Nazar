@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import {
   getCloudinaryDefaultPosterOffset,
@@ -9,7 +10,23 @@ import {
 } from "../lib/media.ts";
 import { getProjectStageLabel } from "../lib/i18n.ts";
 import { mergeTranslationsJson, parseTranslationsJson } from "../lib/i18n-content.ts";
-import { stripPartnerFromTranslationsInput } from "../lib/admin-validation.ts";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      specifier.startsWith(".") &&
+      !specifier.endsWith(".ts") &&
+      !specifier.endsWith(".js") &&
+      !specifier.endsWith(".mjs") &&
+      context.parentURL?.endsWith(".ts")
+    ) {
+      return nextResolve(`${specifier}.ts`, context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const { stripPartnerFromTranslationsInput } = await import("../lib/admin-validation.ts");
 
 const RANATA_VIDEO =
   "https://res.cloudinary.com/qaaiqqma/video/upload/f_auto,q_auto/porto-cover-ranata-hr-v2.mp4";
