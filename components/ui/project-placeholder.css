@@ -33,6 +33,18 @@
   transform: scale(1.02);
 }
 
+@media (hover: none), (pointer: coarse) {
+  .project-card[data-inview-active="true"] .ppc {
+    transform: scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card[data-inview-active="true"] .ppc {
+    transform: none;
+  }
+}
+
 .ppc__grid {
   position: absolute;
   inset: 0;

@@ -152,6 +152,13 @@ class Pixel {
     this.counter = 0;
   }
 
+  setFullReveal() {
+    this.size = this.cellSize + 1;
+    this.counter = this.revealDelay;
+    this.isIdle = false;
+    this.isReverse = false;
+  }
+
   private shimmer() {
     if (this.size >= this.maxSize) {
       this.isReverse = true;
@@ -213,6 +220,7 @@ export function PixelCanvas({
   const imgRef = useRef<HTMLImageElement | null>(null);
   const imgLoadedRef = useRef(false);
   const prevActiveRef = useRef(active);
+  const settledRevealRef = useRef(false);
 
   useEffect(() => {
     colorsRef.current = colors;
@@ -301,6 +309,12 @@ export function PixelCanvas({
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       createPixels(width, height);
+      if (settledRevealRef.current && imgRef.current && !reducedMotionRef.current) {
+        for (const pixel of pixelsRef.current) {
+          pixel.setFullReveal();
+        }
+        drawImageCoverTop(ctx, imgRef.current, width, height);
+      }
     };
 
     resize();
@@ -339,6 +353,9 @@ export function PixelCanvas({
     }
 
     const mode: "appear" | "disappear" = active ? "appear" : "disappear";
+    if (!active) {
+      settledRevealRef.current = false;
+    }
     if (prevActiveRef.current !== active) {
       prevActiveRef.current = active;
       if (active) {
@@ -389,6 +406,7 @@ export function PixelCanvas({
 
         // Once settled in appear mode, draw one clean uninterrupted photo with zero grid lines!
         if (mode === "appear" && allFilled) {
+          settledRevealRef.current = true;
           ctx.restore();
           ctx.clearRect(0, 0, width, height);
           ctx.globalCompositeOperation = "source-over";

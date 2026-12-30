@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import {
@@ -11,11 +20,13 @@ import {
   FolderKanban,
   GraduationCap,
   MapPin,
+  X,
 } from "lucide-react";
 import {
   getProjectContextLabel,
   getTimelineKindLabel,
   hasPartnerContext,
+  type Locale,
 } from "../../lib/i18n";
 import { pickLocalizedStringList, pickLocalizedText } from "../../lib/i18n-content";
 import { formatSectionEyebrow } from "../../lib/section-numbering";
@@ -35,6 +46,30 @@ const defaultStatuses = [
   "Open for Freelance",
   "Open for Collaboration",
 ];
+
+const HOVER_MEDIA_QUERY = "(hover: hover) and (pointer: fine)";
+
+function subscribeHoverMedia(callback: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia(HOVER_MEDIA_QUERY);
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", callback);
+    return () => mq.removeEventListener("change", callback);
+  }
+  mq.addListener(callback);
+  return () => mq.removeListener(callback);
+}
+
+function getHoverMediaSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(HOVER_MEDIA_QUERY).matches;
+}
+
+const getServerHoverFalse = () => false;
 
 type UnifiedEntry = {
   key: string;
@@ -102,6 +137,327 @@ function getPreviewCoords(clientX: number, clientY: number) {
   return { x, y };
 }
 
+function TimelinePreviewContent({
+  entry,
+  locale,
+}: {
+  entry: UnifiedEntry;
+  locale: Locale;
+}) {
+  if (entry.previewImageUrl) {
+    const previewImg = getCoverPreviewImageUrl(
+      entry.previewImageUrl,
+      entry.posterOffsetSeconds,
+    );
+    return (
+      <div className="timeline-preview__media">
+        {previewImg ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewImg} alt="" />
+        ) : (
+          <ProjectCoverMedia
+            src={entry.previewImageUrl}
+            alt=""
+            posterOffsetSeconds={entry.posterOffsetSeconds}
+          />
+        )}
+        <div className="timeline-preview__caption">
+          <span className="timeline-preview__eyebrow">
+            {getTimelineKindLabel(entry.kind, locale)} · {entry.year}
+          </span>
+          <strong>{entry.title}</strong>
+          {entry.subtitle && <small>{entry.subtitle}</small>}
+        </div>
+      </div>
+    );
+  }
+
+  if (entry.kind === "project" && entry.visual) {
+    return (
+      <div className="timeline-preview__media">
+        <ProjectPlaceholderCover
+          title={entry.title}
+          category={entry.subtitle || entry.visual}
+          year={entry.year}
+          variant="compact"
+        />
+        <div className="timeline-preview__caption">
+          <span className="timeline-preview__eyebrow">
+            {getTimelineKindLabel(entry.kind, locale)} · {entry.year}
+            {entry.contextLabel ? ` · ${entry.contextLabel}` : ""}
+          </span>
+          <strong>{entry.title}</strong>
+          {entry.subtitle && <small>{entry.subtitle}</small>}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="timeline-preview__card">
+      <div className="timeline-preview__top">
+        <span className={`timeline__kind timeline__kind--${entry.kind}`}>
+          {kindIcon(entry.kind)}
+          <span>{getTimelineKindLabel(entry.kind, locale)}</span>
+        </span>
+        <span className="timeline-preview__year">{entry.year}</span>
+      </div>
+      <strong>{entry.title}</strong>
+      {entry.subtitle && <small>{entry.subtitle}</small>}
+      {entry.description && <p>{entry.description}</p>}
+    </div>
+  );
+}
+
+function TimelineEntryRow({
+  entry,
+  kindLabel,
+  locale,
+  canHover,
+  isSelected,
+  reducedMotion,
+  onSelect,
+  onClose,
+  onPointerEnter,
+  onPointerMove,
+  onPointerLeave,
+}: {
+  entry: UnifiedEntry;
+  kindLabel: string;
+  locale: Locale;
+  canHover: boolean;
+  isSelected: boolean;
+  reducedMotion: boolean;
+  onSelect: () => void;
+  onClose: () => void;
+  onPointerEnter: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerMove: (event: ReactPointerEvent<HTMLElement>) => void;
+  onPointerLeave: () => void;
+}) {
+  const openActionLabel =
+    locale === "id"
+      ? entry.isExternal
+        ? "Buka tautan"
+        : "Buka detail"
+      : entry.isExternal
+        ? "Open link"
+        : "Open detail";
+  const closeLabel = locale === "id" ? "Tutup preview" : "Close preview";
+  const arrowLabel =
+    locale === "id" ? `Buka ${entry.title}` : `Open ${entry.title}`;
+  const tapAgainHint =
+    locale === "id"
+      ? "Ketuk baris lagi untuk membuka"
+      : "Tap row again to open";
+
+  const previewId = `timeline-preview-${entry.key}`;
+  const showInlinePreview = !canHover && isSelected;
+
+  const rowMainContent = (
+    <>
+      <div className="timeline__entry-main">
+        <span className={`timeline__kind timeline__kind--${entry.kind}`}>
+          {kindIcon(entry.kind)}
+          <span>{kindLabel}</span>
+        </span>
+        <div className="timeline__entry-text">
+          <strong>{entry.title}</strong>
+          {entry.subtitle && (
+            <span className="timeline__entry-sub"> · {entry.subtitle}</span>
+          )}
+        </div>
+      </div>
+      {entry.contextLabel && (
+        <div className="timeline__entry-right">
+          <span className="project-context-pill">{entry.contextLabel}</span>
+        </div>
+      )}
+    </>
+  );
+
+  function handleLinkedRowClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (canHover) return;
+    if (!isSelected) {
+      event.preventDefault();
+      onSelect();
+    }
+  }
+
+  function handleArrowClick(event: ReactMouseEvent<HTMLAnchorElement>) {
+    event.stopPropagation();
+  }
+
+  function handleStaticRowClick() {
+    if (canHover) return;
+    if (isSelected) {
+      onClose();
+    } else {
+      onSelect();
+    }
+  }
+
+  function handleStaticRowKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (canHover) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleStaticRowClick();
+    } else if (event.key === "Escape" && isSelected) {
+      event.preventDefault();
+      onClose();
+    }
+  }
+
+  return (
+    <li
+      className={`timeline__item${isSelected ? " is-selected" : ""}`}
+      data-preview-open={showInlinePreview ? "true" : "false"}
+    >
+      <div
+        className={`timeline__item-row${entry.href ? " is-link" : ""}${isSelected ? " is-selected" : ""}`}
+        onPointerEnter={onPointerEnter}
+        onPointerMove={onPointerMove}
+        onPointerLeave={onPointerLeave}
+      >
+        {entry.href ? (
+          <>
+            {entry.isExternal ? (
+              <a
+                className="timeline__row is-link"
+                href={entry.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-expanded={!canHover ? isSelected : undefined}
+                aria-controls={showInlinePreview ? previewId : undefined}
+                onClick={handleLinkedRowClick}
+              >
+                {rowMainContent}
+              </a>
+            ) : (
+              <Link
+                className="timeline__row is-link"
+                href={entry.href}
+                aria-expanded={!canHover ? isSelected : undefined}
+                aria-controls={showInlinePreview ? previewId : undefined}
+                onClick={handleLinkedRowClick}
+              >
+                {rowMainContent}
+              </Link>
+            )}
+
+            {entry.isExternal ? (
+              <a
+                className="timeline__arrow-link"
+                href={entry.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={arrowLabel}
+                onClick={handleArrowClick}
+              >
+                <ArrowUpRight
+                  size={16}
+                  className="timeline__arrow"
+                  aria-hidden="true"
+                />
+              </a>
+            ) : (
+              <Link
+                className="timeline__arrow-link"
+                href={entry.href}
+                aria-label={arrowLabel}
+                onClick={handleArrowClick}
+              >
+                <ArrowUpRight
+                  size={16}
+                  className="timeline__arrow"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+          </>
+        ) : (
+          <div
+            className="timeline__row timeline__row--static"
+            role={!canHover ? "button" : undefined}
+            tabIndex={!canHover ? 0 : undefined}
+            aria-expanded={!canHover ? isSelected : undefined}
+            aria-controls={showInlinePreview ? previewId : undefined}
+            onClick={handleStaticRowClick}
+            onKeyDown={handleStaticRowKeyDown}
+          >
+            {rowMainContent}
+          </div>
+        )}
+      </div>
+
+      <AnimatePresence initial={false}>
+        {showInlinePreview && (
+          <motion.div
+            key={previewId}
+            id={previewId}
+            className="timeline-inline-preview"
+            initial={reducedMotion ? false : { opacity: 0, height: 0 }}
+            animate={reducedMotion ? { opacity: 1 } : { opacity: 1, height: "auto" }}
+            exit={reducedMotion ? undefined : { opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+          >
+            <div className="timeline-inline-preview__inner">
+              <div className="timeline-inline-preview__card">
+                <TimelinePreviewContent entry={entry} locale={locale} />
+                <div className="timeline-inline-preview__footer">
+                  {entry.href ? (
+                    <span className="timeline-inline-preview__hint">
+                      {tapAgainHint}
+                    </span>
+                  ) : (
+                    <span className="timeline-inline-preview__hint">
+                      {kindLabel} · {entry.year}
+                    </span>
+                  )}
+                  <div className="timeline-inline-preview__actions">
+                    {entry.href &&
+                      (entry.isExternal ? (
+                        <a
+                          className="timeline-inline-preview__cta"
+                          href={entry.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openActionLabel}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <Link
+                          className="timeline-inline-preview__cta"
+                          href={entry.href}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {openActionLabel}
+                          <ArrowUpRight size={14} aria-hidden="true" />
+                        </Link>
+                      ))}
+                    <button
+                      type="button"
+                      className="timeline-inline-preview__close"
+                      aria-label={closeLabel}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onClose();
+                      }}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
+  );
+}
+
 export function AboutSection({
   profile,
   projects = [],
@@ -109,23 +465,48 @@ export function AboutSection({
   sectionNumber,
 }: AboutSectionProps) {
   const { locale, t } = usePreferences();
-  const reducedMotion = useReducedMotion();
-  const [canHover, setCanHover] = useState(false);
+  const reducedMotion = Boolean(useReducedMotion());
+  const canHover = useSyncExternalStore(
+    subscribeHoverMedia,
+    getHoverMediaSnapshot,
+    getServerHoverFalse,
+  );
   const [hovered, setHovered] = useState<UnifiedEntry | null>(null);
+  const [activeTouchKey, setActiveTouchKey] = useState<string | null>(null);
+  const groupsRef = useRef<HTMLDivElement>(null);
 
   const rawX = useMotionValue(-9999);
   const rawY = useMotionValue(-9999);
   const springX = useSpring(rawX, { stiffness: 420, damping: 34, mass: 0.4 });
   const springY = useSpring(rawY, { stiffness: 420, damping: 34, mass: 0.4 });
 
+  const hoveredEntry = canHover ? hovered : null;
+  const selectedKey = !canHover ? activeTouchKey : null;
+
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const update = () => setCanHover(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+    if (canHover || !activeTouchKey) return;
+
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const container = groupsRef.current;
+      if (!container) return;
+      if (event.target instanceof Node && !container.contains(event.target)) {
+        setActiveTouchKey(null);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveTouchKey(null);
+      }
+    };
+
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [canHover, activeTouchKey]);
 
   const aboutText = pickLocalizedText(
     profile?.aboutText || t.about.description,
@@ -229,16 +610,20 @@ export function AboutSection({
   }, [locale, projects, timelineItems]);
 
   const previewEnabled = canHover && !reducedMotion;
+  const mobileHint =
+    locale === "id"
+      ? "Ketuk item untuk preview · Ketuk lagi atau panah untuk membuka."
+      : "Tap an entry to preview · Tap again or use the arrow to open.";
 
   function handleEntryEnter(
     entry: UnifiedEntry,
     event: ReactPointerEvent<HTMLElement>,
   ) {
-    if (!previewEnabled) return;
+    if (!previewEnabled || event.pointerType !== "mouse") return;
     const { x, y } = getPreviewCoords(event.clientX, event.clientY);
     rawX.set(x);
     rawY.set(y);
-    if (!hovered) {
+    if (!hoveredEntry) {
       springX.jump(x);
       springY.jump(y);
     }
@@ -246,7 +631,7 @@ export function AboutSection({
   }
 
   function handleEntryMove(event: ReactPointerEvent<HTMLElement>) {
-    if (!previewEnabled) return;
+    if (!previewEnabled || event.pointerType !== "mouse") return;
     const { x, y } = getPreviewCoords(event.clientX, event.clientY);
     rawX.set(x);
     rawY.set(y);
@@ -293,75 +678,35 @@ export function AboutSection({
           <Reveal className="timeline" delay={0.12}>
             <div className="timeline__head">
               <h3>{t.about.timelineTitle}</h3>
-              <p className="timeline__hint">{t.about.timelineHint}</p>
+              <p className="timeline__hint timeline__hint--desktop">{t.about.timelineHint}</p>
+              <p className="timeline__hint timeline__hint--mobile">{mobileHint}</p>
             </div>
 
-            <div className="timeline__groups" onPointerLeave={handleEntryLeave}>
+            <div
+              ref={groupsRef}
+              className="timeline__groups"
+              onPointerLeave={handleEntryLeave}
+            >
               {yearGroups.map((group) => (
                 <div key={group.year} className="timeline__year-row">
                   <div className="timeline__year">{group.year}</div>
                   <ul className="timeline__list">
-                    {group.items.map((entry) => {
-                      const content = (
-                        <>
-                          <div className="timeline__entry-main">
-                            <span className={`timeline__kind timeline__kind--${entry.kind}`}>
-                              {kindIcon(entry.kind)}
-                              <span>{getTimelineKindLabel(entry.kind, locale)}</span>
-                            </span>
-                            <div className="timeline__entry-text">
-                              <strong>{entry.title}</strong>
-                              {entry.subtitle && (
-                                <span className="timeline__entry-sub"> · {entry.subtitle}</span>
-                              )}
-                            </div>
-                          </div>
-                          <div className="timeline__entry-right">
-                            {entry.contextLabel && (
-                              <span className="project-context-pill">{entry.contextLabel}</span>
-                            )}
-                            {entry.href && (
-                              <ArrowUpRight
-                                size={15}
-                                className="timeline__arrow"
-                                aria-hidden="true"
-                              />
-                            )}
-                          </div>
-                        </>
-                      );
-
-                      const commonProps = {
-                        className: `timeline__row${entry.href ? " is-link" : ""}`,
-                        onPointerEnter: (e: ReactPointerEvent<HTMLElement>) =>
-                          handleEntryEnter(entry, e),
-                        onPointerMove: handleEntryMove,
-                        onPointerLeave: handleEntryLeave,
-                      };
-
-                      return (
-                        <li key={entry.key}>
-                          {entry.href ? (
-                            entry.isExternal ? (
-                              <a
-                                {...commonProps}
-                                href={entry.href}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                {content}
-                              </a>
-                            ) : (
-                              <Link {...commonProps} href={entry.href}>
-                                {content}
-                              </Link>
-                            )
-                          ) : (
-                            <div {...commonProps}>{content}</div>
-                          )}
-                        </li>
-                      );
-                    })}
+                    {group.items.map((entry) => (
+                      <TimelineEntryRow
+                        key={entry.key}
+                        entry={entry}
+                        kindLabel={getTimelineKindLabel(entry.kind, locale)}
+                        locale={locale}
+                        canHover={canHover}
+                        isSelected={selectedKey === entry.key}
+                        reducedMotion={reducedMotion}
+                        onSelect={() => setActiveTouchKey(entry.key)}
+                        onClose={() => setActiveTouchKey(null)}
+                        onPointerEnter={(e) => handleEntryEnter(entry, e)}
+                        onPointerMove={handleEntryMove}
+                        onPointerLeave={handleEntryLeave}
+                      />
+                    ))}
                   </ul>
                 </div>
               ))}
@@ -372,7 +717,7 @@ export function AboutSection({
 
       {previewEnabled && (
         <AnimatePresence>
-          {hovered && (
+          {hoveredEntry && (
             <motion.div
               key="timeline-cursor-preview"
               className="timeline-preview"
@@ -383,63 +728,7 @@ export function AboutSection({
               transition={{ duration: 0.14, ease: "easeOut" }}
               aria-hidden="true"
             >
-              {hovered.previewImageUrl ? (
-                <div className="timeline-preview__media">
-                  {(() => {
-                    const previewImg = getCoverPreviewImageUrl(
-                      hovered.previewImageUrl,
-                      hovered.posterOffsetSeconds,
-                    );
-                    return previewImg ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={previewImg} alt="" />
-                    ) : (
-                      <ProjectCoverMedia
-                        src={hovered.previewImageUrl}
-                        alt=""
-                        posterOffsetSeconds={hovered.posterOffsetSeconds}
-                      />
-                    );
-                  })()}
-                  <div className="timeline-preview__caption">
-                    <span className="timeline-preview__eyebrow">
-                      {getTimelineKindLabel(hovered.kind, locale)} · {hovered.year}
-                    </span>
-                    <strong>{hovered.title}</strong>
-                    {hovered.subtitle && <small>{hovered.subtitle}</small>}
-                  </div>
-                </div>
-              ) : hovered.kind === "project" && hovered.visual ? (
-                <div className="timeline-preview__media">
-                  <ProjectPlaceholderCover
-                    title={hovered.title}
-                    category={hovered.subtitle || hovered.visual}
-                    year={hovered.year}
-                    variant="compact"
-                  />
-                  <div className="timeline-preview__caption">
-                    <span className="timeline-preview__eyebrow">
-                      {getTimelineKindLabel(hovered.kind, locale)} · {hovered.year}
-                      {hovered.contextLabel ? ` · ${hovered.contextLabel}` : ""}
-                    </span>
-                    <strong>{hovered.title}</strong>
-                    {hovered.subtitle && <small>{hovered.subtitle}</small>}
-                  </div>
-                </div>
-              ) : (
-                <div className="timeline-preview__card">
-                  <div className="timeline-preview__top">
-                    <span className={`timeline__kind timeline__kind--${hovered.kind}`}>
-                      {kindIcon(hovered.kind)}
-                      <span>{getTimelineKindLabel(hovered.kind, locale)}</span>
-                    </span>
-                    <span className="timeline-preview__year">{hovered.year}</span>
-                  </div>
-                  <strong>{hovered.title}</strong>
-                  {hovered.subtitle && <small>{hovered.subtitle}</small>}
-                  {hovered.description && <p>{hovered.description}</p>}
-                </div>
-              )}
+              <TimelinePreviewContent entry={hoveredEntry} locale={locale} />
             </motion.div>
           )}
         </AnimatePresence>

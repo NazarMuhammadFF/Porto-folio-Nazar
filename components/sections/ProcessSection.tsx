@@ -2,6 +2,7 @@
 
 import { useRef, type MouseEvent } from "react";
 import { formatSectionEyebrow } from "../../lib/section-numbering";
+import { useInViewActive } from "../../lib/useInViewActive";
 import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 import { usePreferences } from "../providers/PreferencesProvider";
@@ -10,6 +11,36 @@ import { MethodIllustration } from "./MethodIllustrations";
 type ProcessSectionProps = {
   sectionNumber?: string;
 };
+
+function ProcessStepCard({
+  index,
+  title,
+  description,
+}: {
+  index: number;
+  title: string;
+  description: string;
+}) {
+  const { ref, dataAttr } = useInViewActive<HTMLElement>({
+    threshold: 0.4,
+    rootMargin: "-15% 0px -15% 0px",
+  });
+
+  return (
+    <article ref={ref} className="process-step" data-inview-active={dataAttr}>
+      <div className="process-step__inner">
+        <MethodIllustration index={index} />
+        <div className="process-step__body">
+          <span className="process-step__num">
+            {String(index + 1).padStart(2, "0")}
+          </span>
+          <h3>{title}</h3>
+          <p>{description}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function ProcessSection({ sectionNumber }: ProcessSectionProps) {
   const { t } = usePreferences();
@@ -48,18 +79,11 @@ export function ProcessSection({ sectionNumber }: ProcessSectionProps) {
               className="process__item"
               delay={index * 0.06}
             >
-              <article className="process-step">
-                <div className="process-step__inner">
-                  <MethodIllustration index={index} />
-                  <div className="process-step__body">
-                    <span className="process-step__num">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <h3>{step.title}</h3>
-                    <p>{step.description}</p>
-                  </div>
-                </div>
-              </article>
+              <ProcessStepCard
+                index={index}
+                title={step.title}
+                description={step.description}
+              />
             </Reveal>
           ))}
         </div>
