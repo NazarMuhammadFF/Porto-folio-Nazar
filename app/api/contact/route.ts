@@ -1,5 +1,7 @@
 import { getOptionalDb } from "../../../db";
 import * as schema from "../../../db/schema";
+import { resolveEmailResetConfig } from "../../../lib/auth";
+import { sendContactNotificationEmail } from "../../../lib/contact-notification";
 import {
   createRateLimiter,
   getContactErrorMessage,
@@ -9,6 +11,14 @@ import {
 import { parseLocaleCookie } from "../../../lib/i18n-content";
 
 const limiter = createRateLimiter(5, 10 * 60 * 1000);
+
+function describeDbError(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const cause =
+    "cause" in error && error.cause instanceof Error ? ` (${error.cause.name})` : "";
+  const safeMessage = error.message.replace(/[\r\n]+/g, " ").slice(0, 160);
+  return `${error.name}${cause}: ${safeMessage}`;
+}
 
 function resolveRequestLocale(request: Request, body?: unknown): ContactLocale {
   if (body && typeof body === "object") {
@@ -84,8 +94,26 @@ export async function POST(request: Request) {
       })
       .returning({ id: schema.messages.id });
 
+    // Best-effort, fail-safe notification email after the message is safely saved in D1.
+    try {
+      const emailConfig = await resolveEmailResetConfig();
+      await sendContactNotificationEmail({
+        apiKey: emailConfig.resendApiKey,
+        to: emailConfig.adminResetEmail,
+        from: emailConfig.resendFromEmail,
+        appUrl: emailConfig.appUrl || undefined,
+        message: parsed.data,
+        messageId: saved.id,
+        timeoutMs: 4000,
+      });
+    } catch (notifyError) {
+      const errName = notifyError instanceof Error ? notifyError.name : "UnknownError";
+      console.error(`[contact-notify] Unexpected error (${errName})`);
+    }
+
     return Response.json({ ok: true, id: saved.id }, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error(`[contact] Failed to insert message: ${describeDbError(error)}`);
     return Response.json(
       {
         code: "table_not_ready",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight, Check, Copy, Mail, MessageCircle, Send } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
 import { buildMailtoHref, buildWhatsAppHref } from "../../lib/contact-links";
 import type { ContactErrorCode } from "../../lib/contact-shared";
@@ -14,6 +14,33 @@ type ContactSectionProps = {
   profile?: SiteProfileData;
   sectionNumber?: string;
 };
+
+async function copyTextToClipboard(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {
+    // Fall back to legacy execCommand copy below.
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "-9999px";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export function ContactSection({ profile, sectionNumber }: ContactSectionProps) {
   const { locale, t } = usePreferences();
@@ -29,6 +56,32 @@ export function ContactSection({ profile, sectionNumber }: ContactSectionProps) 
   const [website, setWebsite] = useState("");
   const [sending, setSending] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  async function handleCopyEmail() {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+
+    const ok = await copyTextToClipboard(email);
+    setCopyState(ok ? "copied" : "failed");
+    if (ok) {
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyState("idle");
+        copyTimerRef.current = null;
+      }, 2500);
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,16 +100,24 @@ export function ContactSection({ profile, sectionNumber }: ContactSectionProps) 
           locale,
         }),
       });
-      const data = (await response.json()) as {
-        ok?: boolean;
-        error?: string;
-        code?: ContactErrorCode;
-      };
-      if (!response.ok || !data.ok) {
+      const contentType = response.headers.get("content-type") ?? "";
+      let data: { ok?: boolean; error?: string; code?: ContactErrorCode } | null = null;
+      if (contentType.includes("application/json")) {
+        try {
+          data = (await response.json()) as {
+            ok?: boolean;
+            error?: string;
+            code?: ContactErrorCode;
+          };
+        } catch {
+          data = null;
+        }
+      }
+      if (!response.ok || !data?.ok) {
         const localizedError =
-          data.code && data.code in t.contact.errors
+          data?.code && data.code in t.contact.errors
             ? t.contact.errors[data.code]
-            : data.error ?? t.contact.sentErr;
+            : data?.error ?? t.contact.sentErr;
         setFeedback({ type: "error", text: localizedError });
         return;
       }
@@ -105,7 +166,34 @@ export function ContactSection({ profile, sectionNumber }: ContactSectionProps) 
             >
               <MessageCircle size={18} /> {t.contact.whatsapp}
             </a>
+            <button
+              type="button"
+              className={`button button--secondary contact__copy-btn${copyState === "copied" ? " is-copied" : ""}`}
+              onClick={() => void handleCopyEmail()}
+              aria-live="polite"
+            >
+              {copyState === "copied" ? (
+                <>
+                  <Check size={17} aria-hidden="true" /> {t.contact.copiedEmail}
+                </>
+              ) : (
+                <>
+                  <Copy size={17} aria-hidden="true" /> {t.contact.copyEmail}
+                </>
+              )}
+            </button>
           </div>
+          <p className="contact__email-hint" role="status" aria-live="polite">
+            {copyState === "failed" ? (
+              <>
+                {t.contact.copyEmailFailed} <code>{email}</code>
+              </>
+            ) : (
+              <>
+                {t.contact.emailHintPrefix} <code>{email}</code> {t.contact.emailHintSuffix}
+              </>
+            )}
+          </p>
 
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="contact-form__grid">

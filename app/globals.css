@@ -2823,6 +2823,8 @@ section {
   width: 260px;
   height: 260px;
   content: "N";
+  pointer-events: none;
+  user-select: none;
   color: color-mix(in srgb, var(--primary) 8%, transparent);
   font-family: var(--font-display), sans-serif;
   font-size: 17rem;
@@ -2857,7 +2859,34 @@ section {
   gap: 10px;
 }
 
+.contact__email-hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  color: var(--quiet);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.contact__email-hint code {
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.78rem;
+  user-select: all;
+}
+
+.contact__copy-btn.is-copied {
+  border-color: color-mix(in srgb, var(--frontend) 55%, transparent);
+  color: var(--frontend);
+}
+
 .contact__details {
+  position: relative;
+  z-index: 1;
   display: flex;
   margin-top: 54px;
   padding-top: 20px;
@@ -4491,6 +4520,8 @@ section {
 
 /* Interactive contact form & admin inbox */
 .contact-form {
+  position: relative;
+  z-index: 1;
   max-width: 680px;
   margin: 32px 0 0;
   padding-top: 28px;
