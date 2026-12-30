@@ -20,8 +20,110 @@ import {
 } from "../../lib/i18n";
 import { pickLocalizedText } from "../../lib/i18n-content";
 import { formatSectionEyebrow } from "../../lib/section-numbering";
+import { useInViewActive } from "../../lib/useInViewActive";
 
 type ProjectItem = Project & { coverImageUrl?: string | null };
+
+function ProjectCard({
+  project,
+  index,
+  reducedMotion,
+  contextLabel,
+  description,
+  viewProjectLabel,
+  repositorySuffix,
+}: {
+  project: ProjectItem;
+  index: number;
+  reducedMotion: boolean | null;
+  contextLabel: string;
+  description: string;
+  viewProjectLabel: string;
+  repositorySuffix: string;
+}) {
+  const { ref, dataAttr } = useInViewActive<HTMLElement>({
+    threshold: 0.35,
+    rootMargin: "-10% 0px -10% 0px",
+  });
+
+  return (
+    <motion.article
+      ref={ref}
+      layout={!reducedMotion}
+      className={`project-card project-card--${project.visual}`}
+      data-inview-active={dataAttr}
+      initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.04 }}
+    >
+      <div className="project-card__visual" aria-hidden={!project.coverImageUrl}>
+        {project.coverImageUrl ? (
+          <>
+            <ProjectCoverMedia
+              src={project.coverImageUrl}
+              alt={project.title}
+              className="project-cover-img"
+              posterOffsetSeconds={project.posterOffsetSeconds}
+            />
+            <span>{project.category}</span>
+          </>
+        ) : (
+          <ProjectPlaceholderCover
+            title={project.title}
+            category={project.category}
+            year={project.year}
+            slug={project.slug}
+            variant="card"
+          />
+        )}
+      </div>
+      <div className="project-card__body">
+        <div className="project-card__meta">
+          <div className="project-card__meta-tags">
+            <span>{project.category}</span>
+            {contextLabel && (
+              <span className="project-context-pill">{contextLabel}</span>
+            )}
+          </div>
+          <span>{project.year}</span>
+        </div>
+        <h3>
+          <Link
+            href={`/projects/${project.slug}`}
+            onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
+          >
+            {project.title}
+          </Link>
+        </h3>
+        <p>{description}</p>
+        <div className="badge-list">
+          {project.technologies.map((technology) => (
+            <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
+          ))}
+        </div>
+        <div className="project-card__links">
+          <Link
+            href={`/projects/${project.slug}`}
+            onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
+          >
+            {viewProjectLabel} <ArrowUpRight size={17} />
+          </Link>
+          {project.repositoryUrl && project.repositoryUrl !== "#" && (
+            <a
+              href={project.repositoryUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${project.title} ${repositorySuffix}`}
+              onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
+            >
+              <GitBranch size={18} />
+            </a>
+          )}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
 
 const filters: Array<"All" | ProjectCategory> = ["All", "Game", "UI/UX", "AI", "Frontend"];
 
@@ -159,80 +261,16 @@ export function ProjectsSection({
               "description",
             );
             return (
-              <motion.article
-                layout={!reducedMotion}
+              <ProjectCard
                 key={project.id}
-                className={`project-card project-card--${project.visual}`}
-                initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: index * 0.04 }}
-              >
-                <div className="project-card__visual" aria-hidden={!project.coverImageUrl}>
-                  {project.coverImageUrl ? (
-                    <>
-                      <ProjectCoverMedia
-                        src={project.coverImageUrl}
-                        alt={project.title}
-                        className="project-cover-img"
-                        posterOffsetSeconds={project.posterOffsetSeconds}
-                      />
-                      <span>{project.category}</span>
-                    </>
-                  ) : (
-                    <ProjectPlaceholderCover
-                      title={project.title}
-                      category={project.category}
-                      year={project.year}
-                      slug={project.slug}
-                      variant="card"
-                    />
-                  )}
-                </div>
-                <div className="project-card__body">
-                  <div className="project-card__meta">
-                    <div className="project-card__meta-tags">
-                      <span>{project.category}</span>
-                      {contextLabel && (
-                        <span className="project-context-pill">{contextLabel}</span>
-                      )}
-                    </div>
-                    <span>{project.year}</span>
-                  </div>
-                  <h3>
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
-                    >
-                      {project.title}
-                    </Link>
-                  </h3>
-                  <p>{description}</p>
-                  <div className="badge-list">
-                    {project.technologies.map((technology) => (
-                      <TechnologyBadge key={technology}>{technology}</TechnologyBadge>
-                    ))}
-                  </div>
-                  <div className="project-card__links">
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      onClick={() => trackEvent({ eventType: "project_click", target: project.slug })}
-                    >
-                      {t.projects.viewProject} <ArrowUpRight size={17} />
-                    </Link>
-                    {project.repositoryUrl && project.repositoryUrl !== "#" && (
-                      <a
-                        href={project.repositoryUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`${project.title} ${t.common.repositorySuffix}`}
-                        onClick={() => trackEvent({ eventType: "project_click", target: `${project.slug}:repo` })}
-                      >
-                        <GitBranch size={18} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </motion.article>
+                project={project}
+                index={index}
+                reducedMotion={reducedMotion}
+                contextLabel={contextLabel}
+                description={description}
+                viewProjectLabel={t.projects.viewProject}
+                repositorySuffix={t.common.repositorySuffix}
+              />
             );
           })}
         </motion.div>

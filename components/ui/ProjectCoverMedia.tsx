@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { getCloudinaryPosterUrl, isVideoMediaUrl } from "../../lib/media";
+import { useInViewActive } from "../../lib/useInViewActive";
 
 type ProjectCoverMediaProps = {
   src: string;
@@ -20,32 +21,32 @@ export function ProjectCoverMedia({
 }: ProjectCoverMediaProps) {
   const isVideo = isVideoMediaUrl(src);
   const poster = isVideo ? getCloudinaryPosterUrl(src, posterOffsetSeconds) : null;
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const {
+    ref: videoRef,
+    isActive: isVideoInView,
+    isTouch,
+    prefersReducedMotion,
+    dataAttr,
+  } = useInViewActive<HTMLVideoElement>({
+    enabled: isVideo,
+    threshold: 0.25,
+    rootMargin: "-8% 0px -8% 0px",
+    allowReducedMotion: false,
+  });
   const mediaStyle = fit ? { objectFit: fit } : undefined;
-
-  useEffect(() => {
-    if (!isVideo || typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setPrefersReducedMotion(mq.matches);
-    };
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, [isVideo]);
+  const shouldPlay = !prefersReducedMotion && (!isTouch || isVideoInView);
 
   useEffect(() => {
     const el = videoRef.current;
     if (!isVideo || !el) return;
-    if (prefersReducedMotion) {
-      el.pause();
-    } else {
+    if (shouldPlay) {
       void el.play().catch(() => {
         // Ignore autoplay rejections when the browser blocks playback.
       });
+    } else {
+      el.pause();
     }
-  }, [isVideo, prefersReducedMotion]);
+  }, [isVideo, shouldPlay, videoRef]);
 
   if (!isVideo) {
     // eslint-disable-next-line @next/next/no-img-element
@@ -62,13 +63,14 @@ export function ProjectCoverMedia({
       ref={videoRef}
       src={src}
       poster={poster ?? undefined}
-      autoPlay={!prefersReducedMotion}
+      autoPlay={!prefersReducedMotion && !isTouch}
       loop
       muted
       playsInline
       preload="metadata"
       className={className}
       style={mediaStyle}
+      data-inview-active={dataAttr}
       aria-label={alt || undefined}
       aria-hidden={alt ? undefined : true}
     />

@@ -64,6 +64,11 @@ for (let row = 0; row < 4; row += 1) {
 export function HeroNAnatomy({ active, hasPhoto }: HeroNAnatomyProps) {
   const carriageRef = useRef<SVGGElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  const activeRef = useRef(active);
+
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
 
   useEffect(() => {
     const el = carriageRef.current;
@@ -89,13 +94,20 @@ export function HeroNAnatomy({ active, hasPhoto }: HeroNAnatomyProps) {
 
     let raf = 0;
     const start = performance.now();
+    let prev = start;
+    let smoothWave = activeRef.current ? 0 : Math.sin(0);
+
     const tick = (now: number) => {
       raf = window.requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
+      prev = now;
       if (!inView) return;
       const elapsed = (now - start) / 1000;
-      const wave = active ? 0 : Math.sin(elapsed * 0.9);
-      const tx = TRAVEL_X * wave;
-      const ty = TRAVEL_Y * wave;
+      const targetWave = activeRef.current ? 0 : Math.sin(elapsed * 0.9);
+      const lerp = 1 - Math.exp(-dt * 8);
+      smoothWave += (targetWave - smoothWave) * lerp;
+      const tx = TRAVEL_X * smoothWave;
+      const ty = TRAVEL_Y * smoothWave;
       el.setAttribute("transform", `translate(${tx.toFixed(2)} ${ty.toFixed(2)})`);
     };
 
@@ -104,7 +116,7 @@ export function HeroNAnatomy({ active, hasPhoto }: HeroNAnatomyProps) {
       window.cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [active]);
+  }, []);
 
   return (
     <div

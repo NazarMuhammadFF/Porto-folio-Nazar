@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
 import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
@@ -15,15 +15,29 @@ import { HeroNAnatomy } from "./HeroNAnatomy";
 const DARK_PIXEL_COLORS = ["#f8fafc", "#e2e8f0", "#cbd5e1", "#93c5fd"];
 const LIGHT_PIXEL_COLORS = ["#3b5bfd", "#6c8cff", "#64748b", "#0f172a"];
 
-const IDLE_INITIAL_DELAY_MS = 2400;
-const IDLE_REVEAL_MIN_MS = 3200;
-const IDLE_REVEAL_MAX_MS = 4000;
-const IDLE_CLOSED_MIN_MS = 4800;
-const IDLE_CLOSED_MAX_MS = 7200;
+const HOVER_MEDIA_QUERY = "(hover: hover) and (pointer: fine)";
 
-function randomBetween(min: number, max: number) {
-  return Math.round(min + Math.random() * (max - min));
+function subscribeHoverMedia(callback: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia(HOVER_MEDIA_QUERY);
+  if (typeof mq.addEventListener === "function") {
+    mq.addEventListener("change", callback);
+    return () => mq.removeEventListener("change", callback);
+  }
+  mq.addListener(callback);
+  return () => mq.removeListener(callback);
 }
+
+function getHoverMediaSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(HOVER_MEDIA_QUERY).matches;
+}
+
+const getServerHoverFalse = () => false;
 
 type HeroSectionProps = {
   profile?: SiteProfileData;
@@ -34,12 +48,16 @@ export function HeroSection({ profile }: HeroSectionProps) {
   const [roleIndex, setRoleIndex] = useState(0);
   const [isPortraitHovered, setIsPortraitHovered] = useState(false);
   const [isPortraitFocused, setIsPortraitFocused] = useState(false);
-  const [idlePeek, setIdlePeek] = useState(false);
-  const [isPortraitInView, setIsPortraitInView] = useState(true);
+  const [isTapOpen, setIsTapOpen] = useState(false);
   const heroRef = useRef<HTMLElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
-  const hasInteractedOrPeekedRef = useRef(false);
+  const portraitFrameRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
+  const canHover = useSyncExternalStore(
+    subscribeHoverMedia,
+    getHoverMediaSnapshot,
+    getServerHoverFalse,
+  );
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -52,9 +70,9 @@ export function HeroSection({ profile }: HeroSectionProps) {
   const portraitOpacity = useTransform(scrollYProgress, [0, 0.88], [1, 0.15]);
   const indexOpacity = useTransform(scrollYProgress, [0, 0.32], [1, 0]);
 
-  const isUserInteracting = isPortraitHovered || isPortraitFocused;
-  const portraitActive =
-    isUserInteracting || (!reducedMotion && isPortraitInView && idlePeek);
+  const portraitActive = canHover
+    ? isPortraitHovered || isPortraitFocused
+    : isTapOpen;
 
   const roles = t.hero.roles;
   const greeting = pickLocalizedText(
@@ -109,70 +127,81 @@ export function HeroSection({ profile }: HeroSectionProps) {
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
-        setIsPortraitInView(visible);
-        if (!visible) setIdlePeek(false);
+        if (!visible) {
+          setIsTapOpen(false);
+        }
       },
-      { threshold: 0.25 },
+      { threshold: 0.1 },
     );
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (reducedMotion || isUserInteracting || !isPortraitInView) return;
+    if (canHover || !isTapOpen) return;
 
-    let timerId: number | null = null;
-    let cancelled = false;
-
-    const clearTimer = () => {
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-        timerId = null;
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const frame = portraitFrameRef.current;
+      if (!frame) return;
+      if (event.target instanceof Node && !frame.contains(event.target)) {
+        setIsTapOpen(false);
       }
     };
 
-    const scheduleReveal = (delayMs: number) => {
-      clearTimer();
-      timerId = window.setTimeout(() => {
-        if (cancelled || document.hidden) return;
-        hasInteractedOrPeekedRef.current = true;
-        setIdlePeek(true);
-        const holdMs = randomBetween(IDLE_REVEAL_MIN_MS, IDLE_REVEAL_MAX_MS);
-        timerId = window.setTimeout(() => {
-          if (cancelled) return;
-          setIdlePeek(false);
-          scheduleReveal(randomBetween(IDLE_CLOSED_MIN_MS, IDLE_CLOSED_MAX_MS));
-        }, holdMs);
-      }, delayMs);
-    };
-
-    const startCycle = () => {
-      const initialWait = hasInteractedOrPeekedRef.current
-        ? randomBetween(IDLE_CLOSED_MIN_MS, IDLE_CLOSED_MAX_MS)
-        : IDLE_INITIAL_DELAY_MS;
-      scheduleReveal(initialWait);
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        clearTimer();
-        setIdlePeek(false);
-      } else {
-        startCycle();
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsTapOpen(false);
       }
     };
 
-    if (!document.hidden) {
-      startCycle();
-    }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      cancelled = true;
-      clearTimer();
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("pointerdown", handleOutsidePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [reducedMotion, isUserInteracting, isPortraitInView]);
+  }, [canHover, isTapOpen]);
+
+  function handlePortraitPointerEnter(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!canHover || event.pointerType !== "mouse") return;
+    setIsPortraitHovered(true);
+  }
+
+  function handlePortraitPointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
+    if (!canHover || event.pointerType !== "mouse") return;
+    setIsPortraitHovered(false);
+  }
+
+  function handlePortraitFocus(event: FocusEvent<HTMLDivElement>) {
+    if (!canHover) return;
+    try {
+      setIsPortraitFocused(event.currentTarget.matches(":focus-visible"));
+    } catch {
+      setIsPortraitFocused(false);
+    }
+  }
+
+  function handlePortraitBlur() {
+    setIsPortraitFocused(false);
+  }
+
+  function handlePortraitClick() {
+    if (canHover) return;
+    setIsTapOpen((current) => !current);
+  }
+
+  function handlePortraitKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      setIsTapOpen(false);
+      setIsPortraitFocused(false);
+      event.currentTarget.blur();
+      return;
+    }
+    if (!canHover && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      setIsTapOpen((current) => !current);
+    }
+  }
 
   const enterEase = [0.22, 1, 0.36, 1] as const;
 
@@ -308,20 +337,24 @@ export function HeroSection({ profile }: HeroSectionProps) {
           >
             <div className="portrait__offset" />
             <div
+              ref={portraitFrameRef}
               className={`portrait__frame ${portraitActive ? "is-hovered" : ""} ${avatarUrl ? "has-photo" : ""}`}
+              data-active={portraitActive ? "true" : "false"}
+              data-interaction-mode={canHover ? "hover" : "tap"}
               tabIndex={0}
-              onMouseEnter={() => {
-                hasInteractedOrPeekedRef.current = true;
-                setIsPortraitHovered(true);
-                setIdlePeek(false);
-              }}
-              onMouseLeave={() => setIsPortraitHovered(false)}
-              onFocus={() => {
-                hasInteractedOrPeekedRef.current = true;
-                setIsPortraitFocused(true);
-                setIdlePeek(false);
-              }}
-              onBlur={() => setIsPortraitFocused(false)}
+              role={canHover ? undefined : "button"}
+              aria-pressed={canHover ? undefined : isTapOpen}
+              aria-label={
+                canHover
+                  ? undefined
+                  : `${t.common.profileCardFor} ${profile?.displayName ?? "Nazar"}`
+              }
+              onPointerEnter={handlePortraitPointerEnter}
+              onPointerLeave={handlePortraitPointerLeave}
+              onFocus={handlePortraitFocus}
+              onBlur={handlePortraitBlur}
+              onClick={handlePortraitClick}
+              onKeyDown={handlePortraitKeyDown}
             >
               <div className="portrait__stage">
                 <HeroNAnatomy active={portraitActive} hasPhoto={Boolean(avatarUrl)} />
