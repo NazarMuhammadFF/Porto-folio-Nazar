@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Mail, MailOpen, Trash2 } from "lucide-react";
+import { buildInboxReplyMailtoHref } from "../../lib/contact-links";
 
 export type InboxMessage = {
   id: number;
@@ -138,7 +139,10 @@ export function InboxManager({ initialMessages, source }: InboxManagerProps) {
                   <span className="admin-row-card__year">{message.createdAt}</span>
                 </div>
                 <h3>{message.name}</h3>
-                <a className="admin-message-email" href={`mailto:${message.email}`}>
+                <a
+                  className="admin-message-email"
+                  href={buildInboxReplyMailtoHref(message.email, message.name)}
+                >
                   <Mail size={14} aria-hidden="true" /> {message.email}
                 </a>
                 <p className="admin-message-body">{message.body}</p>

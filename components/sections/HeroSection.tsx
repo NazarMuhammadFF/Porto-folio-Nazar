@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } fr
 import { ArrowDownRight, BriefcaseBusiness, Download, GitBranch, Mail } from "lucide-react";
 import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
 import { trackEvent } from "../../lib/analytics-client";
+import { buildMailtoHref } from "../../lib/contact-links";
 import { pickLocalizedText } from "../../lib/i18n-content";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
@@ -280,7 +281,7 @@ export function HeroSection({ profile }: HeroSectionProps) {
               </a>
             )}
             <a
-              href={`mailto:${email}`}
+              href={buildMailtoHref(email, { locale, recipientName: profile?.displayName })}
               aria-label="Email"
               onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
             >

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUp, BriefcaseBusiness, GitBranch, Mail } from "lucide-react";
 import { isPlaceholderSocialUrl } from "../../lib/admin-validation";
 import { trackEvent } from "../../lib/analytics-client";
+import { buildMailtoHref } from "../../lib/contact-links";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { usePreferences } from "../providers/PreferencesProvider";
 
@@ -15,7 +16,7 @@ type FooterProps = {
 export function Footer({ profile }: FooterProps) {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
   const githubUrl = !isPlaceholderSocialUrl(profile?.githubUrl) ? profile!.githubUrl.trim() : null;
   const linkedinUrl = !isPlaceholderSocialUrl(profile?.linkedinUrl)
     ? profile!.linkedinUrl.trim()
@@ -58,7 +59,7 @@ export function Footer({ profile }: FooterProps) {
             </a>
           )}
           <a
-            href={`mailto:${email}`}
+            href={buildMailtoHref(email, { locale, recipientName: profile?.displayName })}
             aria-label="Email"
             onClick={() => trackEvent({ eventType: "contact_click", target: "footer_email" })}
           >

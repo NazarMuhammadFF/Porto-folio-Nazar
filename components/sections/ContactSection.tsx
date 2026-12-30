@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ArrowUpRight, Mail, MessageCircle, Send } from "lucide-react";
 import { trackEvent } from "../../lib/analytics-client";
+import { buildMailtoHref, buildWhatsAppHref } from "../../lib/contact-links";
 import type { ContactErrorCode } from "../../lib/contact-shared";
 import type { SiteProfileData } from "../../lib/portfolio-repository";
 import { formatSectionEyebrow } from "../../lib/section-numbering";
@@ -19,6 +20,8 @@ export function ContactSection({ profile, sectionNumber }: ContactSectionProps) 
   const email = profile?.email || "nmuhammadfikrifadillah@gmail.com";
   const phone = profile?.phone || "+62 858-7710-1785";
   const whatsappUrl = profile?.whatsappUrl || "https://wa.me/6285877101785";
+  const mailtoHref = buildMailtoHref(email, { locale, recipientName: profile?.displayName });
+  const whatsappHref = buildWhatsAppHref(whatsappUrl, { locale, recipientName: profile?.displayName });
 
   const [name, setName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
@@ -81,21 +84,21 @@ export function ContactSection({ profile, sectionNumber }: ContactSectionProps) 
           <div className="contact__actions">
             <a
               className="button button--primary"
-              href={`mailto:${email}`}
+              href={mailtoHref}
               onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
             >
               {t.contact.contactMe} <ArrowUpRight size={18} />
             </a>
             <a
               className="button button--secondary"
-              href={`mailto:${email}`}
+              href={mailtoHref}
               onClick={() => trackEvent({ eventType: "contact_click", target: "email" })}
             >
               <Mail size={18} /> {t.contact.sendEmail}
             </a>
             <a
               className="button button--secondary"
-              href={whatsappUrl}
+              href={whatsappHref}
               target="_blank"
               rel="noreferrer"
               onClick={() => trackEvent({ eventType: "contact_click", target: "whatsapp" })}
